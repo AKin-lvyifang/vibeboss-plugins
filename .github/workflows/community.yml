@@ -1,0 +1,155 @@
+name: Update community catalogs
+on:
+  schedule:
+    - cron: '17 0 * * *'
+    - cron: '17 1-23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: community-publication
+  cancel-in-progress: false
+env:
+  COMMUNITY_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+  COMMUNITY_WORK: ${{ github.workspace }}/transfer
+
+jobs:
+  discover:
+    if: vars.VIBEBOSS_COMMUNITY_PUBLICATION_ENABLED == 'true' && github.repository == 'AKin-lvyifang/vibeboss-plugins' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the pinned VibeBoss tools
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: AKin-lvyifang/vibeboss
+          ref: a45eb1e782def0e35182ffae6ee80c1c836a5844
+          path: builder
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
+        with:
+          node-version-file: builder/package.json
+          run-install: false
+      - name: Install the pinned builder dependencies
+        working-directory: builder
+        run: vp install --frozen-lockfile --filter=@t3tools/scripts...
+      - name: Read repository identities and versions
+        working-directory: builder
+        env:
+          COMMUNITY_PHASE: discover
+          COMMUNITY_DAILY: ${{ github.event.schedule == '17 0 * * *' || github.event_name == 'workflow_dispatch' }}
+          COMMUNITY_PUBLIC_KEY: ${{ vars.COMMUNITY_PUBLIC_KEY }}
+          INITIAL_PUBLICATION: ${{ vars.INITIAL_PUBLICATION }}
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/vibeboss-community.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: publication-plan
+          path: transfer/plan
+          if-no-files-found: error
+          retention-days: 1
+
+  check:
+    needs: discover
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Check out the pinned VibeBoss tools
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: AKin-lvyifang/vibeboss
+          ref: a45eb1e782def0e35182ffae6ee80c1c836a5844
+          path: builder
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
+        with:
+          node-version-file: builder/package.json
+          run-install: false
+      - name: Install the pinned builder dependencies
+        working-directory: builder
+        run: vp install --frozen-lockfile --filter=@t3tools/scripts...
+      - name: Prepare the virus database
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y clamav
+          sudo systemctl stop clamav-freshclam.service || true
+          sudo freshclam
+          clamscan --version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: publication-plan
+          path: transfer/plan
+      - name: Read Git objects without a worktree or credentials
+        working-directory: builder
+        run: |
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" COMMUNITY_PHASE=check COMMUNITY_RUN="$COMMUNITY_RUN" COMMUNITY_WORK="$COMMUNITY_WORK" node .github/scripts/vibeboss-community.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: checked-objects
+          path: transfer/checked
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: check
+    if: vars.VIBEBOSS_COMMUNITY_PUBLICATION_ENABLED == 'true' && github.repository == 'AKin-lvyifang/vibeboss-plugins' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: community-publication
+    steps:
+      - name: Check out the pinned VibeBoss tools
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: AKin-lvyifang/vibeboss
+          ref: a45eb1e782def0e35182ffae6ee80c1c836a5844
+          path: builder
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
+        with:
+          node-version-file: builder/package.json
+          run-install: false
+      - name: Install the pinned builder dependencies
+        working-directory: builder
+        run: vp install --frozen-lockfile --filter=@t3tools/scripts...
+      - name: Verify and install the pinned OSS utility
+        env:
+          URL: ${{ vars.OSSUTIL_LINUX_ZIP }}
+          SHA: ${{ vars.OSSUTIL_LINUX_SHA256 }}
+        run: |
+          [[ "$URL" == https://*.aliyuncs.com/* && "$SHA" =~ ^[0-9a-f]{64}$ ]]
+          curl -fsS "$URL" -o "$RUNNER_TEMP/ossutil.zip"
+          echo "$SHA  $RUNNER_TEMP/ossutil.zip" | sha256sum -c -
+          unzip -j "$RUNNER_TEMP/ossutil.zip" '*/ossutil' -d "$RUNNER_TEMP/bin"
+          chmod 755 "$RUNNER_TEMP/bin/ossutil"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: publication-plan
+          path: transfer/plan
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: checked-objects
+          path: transfer/checked
+      - name: Recheck identities, sign and replace the two community indexes
+        working-directory: builder
+        env:
+          COMMUNITY_PHASE: publish
+          COMMUNITY_PUBLIC_KEY: ${{ vars.COMMUNITY_PUBLIC_KEY }}
+          INITIAL_PUBLICATION: ${{ vars.INITIAL_PUBLICATION }}
+          COMMUNITY_SIGNING_KEY: ${{ secrets.COMMUNITY_SIGNING_KEY }}
+          OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
+          OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
+          OSS_SESSION_TOKEN: ${{ secrets.OSS_SESSION_TOKEN }}
+        run: node .github/scripts/vibeboss-community.cjs

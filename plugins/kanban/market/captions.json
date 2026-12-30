@@ -1,0 +1,10 @@
+{
+  "01-board.png": {
+    "zh": "在整页看板中查看各项目的任务进度。",
+    "en": "View task progress across projects on the full board."
+  },
+  "02-panel.png": {
+    "zh": "在会话右侧查看当前项目的本周任务和完成进度。",
+    "en": "See this week’s tasks and progress for the current project beside the conversation."
+  }
+}

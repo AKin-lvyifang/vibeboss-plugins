@@ -1,0 +1,123 @@
+{
+  "format": 1,
+  "api": 1,
+  "id": "vibeboss.kanban",
+  "version": "1.0.0",
+  "name": {
+    "zh": "看板",
+    "en": "Board"
+  },
+  "summary": {
+    "zh": "按进度查看项目任务。",
+    "en": "Track project tasks by status."
+  },
+  "example": {
+    "zh": "把本周的任务排成看板",
+    "en": "Put this week's tasks on the board"
+  },
+  "category": "project",
+  "tags": [
+    {
+      "zh": "任务管理",
+      "en": "Tasks"
+    },
+    {
+      "zh": "进度跟踪",
+      "en": "Progress"
+    }
+  ],
+  "features": [
+    {
+      "zh": "在整页按项目筛选任务。",
+      "en": "Filter the full board by project."
+    }
+  ],
+  "runtime": "quickjs",
+  "places": [
+    "side",
+    "panel",
+    "tool"
+  ],
+  "permissions": [
+    {
+      "kind": "storage",
+      "reason": {
+        "zh": "在本机保存任务和进度。",
+        "en": "Save tasks and progress locally."
+      }
+    }
+  ],
+  "tools": [
+    {
+      "name": "list_tasks",
+      "description": {
+        "zh": "查看看板任务。",
+        "en": "List board tasks."
+      },
+      "from": [
+        "agent",
+        "side",
+        "panel"
+      ],
+      "uses": [
+        "storage.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "save_task",
+      "description": {
+        "zh": "新增传 title。更新先查任务，传 id、expectedRevision 和要改的字段，恢复传 restore:true。",
+        "en": "Create with title. To edit, send the listed id, expectedRevision and changed fields. Use restore:true to reopen."
+      },
+      "from": [
+        "agent",
+        "side",
+        "panel"
+      ],
+      "uses": [
+        "storage.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "doing",
+              "done"
+            ]
+          },
+          "owner": {
+            "type": "string"
+          },
+          "due": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "restore": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

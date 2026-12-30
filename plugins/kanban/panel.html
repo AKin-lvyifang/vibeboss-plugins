@@ -1,0 +1,811 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Board</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--foreground, CanvasText);
+        font: 14px/20px var(--font-sans, system-ui);
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        min-width: 0;
+      }
+      button {
+        background: none;
+        border: 0;
+        cursor: pointer;
+        padding: 0;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 1px;
+      }
+      input,
+      select,
+      .submit {
+        border: 1px solid var(--input);
+        background: var(--card);
+        border-radius: 7px;
+        padding: 6px 9px;
+      }
+      .submit {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        font-weight: 500;
+      }
+      .submit:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      [role="status"] {
+        color: var(--destructive-foreground);
+        margin: 10px 16px;
+        font-size: 13px;
+      }
+      [role="status"]:empty,
+      [hidden] {
+        display: none;
+      }
+      .seg {
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--input) 40%, transparent);
+        flex-wrap: wrap;
+        min-width: 0;
+        max-width: 100%;
+        width: fit-content;
+      }
+      .seg button {
+        min-height: 24px;
+        padding: 0 11px;
+        border-radius: 6px;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+        color: var(--muted-foreground);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--background);
+        color: var(--foreground);
+        box-shadow: 0 1px 2px rgb(0 0 0/10%);
+      }
+      main {
+        padding: 20px 24px;
+        display: grid;
+        gap: 16px;
+        min-width: 0;
+        align-content: start;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+      }
+      .lane {
+        display: grid;
+        gap: 8px;
+        padding: 12px;
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--foreground) 4%, transparent);
+        min-width: 0;
+      }
+      h2 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 600;
+        padding: 0 2px 2px;
+        overflow-wrap: anywhere;
+      }
+      h2 span {
+        font-weight: 400;
+        color: var(--muted-foreground);
+      }
+      .task {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr);
+        gap: 4px 8px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        min-width: 0;
+      }
+      .task button,
+      .plus {
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        color: var(--muted-foreground);
+      }
+      button:hover {
+        color: var(--foreground);
+      }
+      svg {
+        width: 16px;
+        height: 16px;
+        stroke-width: 2;
+        stroke: currentColor;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .task.done button {
+        color: var(--success-foreground);
+      }
+      .task.done b {
+        color: var(--muted-foreground);
+        text-decoration: line-through;
+      }
+      .task b {
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .task p {
+        margin: 0;
+        grid-column: 2;
+        font-size: 12px;
+        line-height: 17px;
+        color: var(--muted-foreground);
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 710px) {
+        main {
+          padding: 16px;
+        }
+        .board {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .task button {
+          width: 28px;
+          height: 28px;
+          margin: -4px;
+        }
+      }
+      .panel {
+        padding: 18px 16px;
+      }
+      .panel .board {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        padding: 12px;
+        background: color-mix(in srgb, var(--foreground) 3%, transparent);
+      }
+      .panel .lane {
+        --tone: var(--warning-foreground);
+        padding: 0;
+        gap: 10px;
+        background: none;
+      }
+      .panel .doing {
+        --tone: var(--info-foreground);
+      }
+      .panel .done {
+        --tone: var(--success-foreground);
+      }
+      .panel h2 {
+        font-size: 13px;
+        gap: 6px;
+        padding: 0;
+      }
+      .panel h2:before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--tone);
+        flex: none;
+      }
+      .plus {
+        margin-left: auto;
+        flex: none;
+        font-size: 18px;
+      }
+      .panel .task {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px;
+        padding: 10px;
+        text-align: left;
+        align-items: center;
+      }
+      .panel .task:before {
+        content: "";
+        grid-column: 1/-1;
+        width: 30px;
+        height: 4px;
+        border-radius: 4px;
+        background: linear-gradient(
+          to right,
+          var(--tone) 80%,
+          color-mix(in srgb, var(--tone) 18%, transparent) 80%
+        );
+      }
+      .panel .task b {
+        grid-column: 1/-1;
+        font-size: 13px;
+      }
+      .panel .task p {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        grid-column: 1;
+        min-width: 0;
+      }
+      .panel .task button {
+        flex: none;
+        margin: 0;
+        width: 18px;
+        height: 22px;
+      }
+      .panel .task button:hover {
+        color: var(--tone);
+      }
+      .owner {
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--tone) 15%, var(--card));
+        color: color-mix(in srgb, var(--tone) 75%, var(--foreground));
+        width: 22px;
+        height: 22px;
+        display: grid;
+        place-items: center;
+      }
+      .between {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .between span {
+        font-size: 12px;
+        color: var(--muted-foreground);
+        font-variant-numeric: tabular-nums;
+      }
+      .progress {
+        height: 7px;
+        background: color-mix(in srgb, var(--foreground) 8%, transparent);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .progress div {
+        height: 100%;
+        background: var(--success);
+        border-radius: inherit;
+      }
+      .editor {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+      }
+      .editor input:first-child,
+      .editor div {
+        grid-column: 1/-1;
+      }
+      .editor div {
+        display: flex;
+        gap: 8px;
+        justify-content: end;
+      }
+      @media (max-width: 460px) {
+        .panel {
+          padding: 14px 10px;
+        }
+        .panel .board {
+          padding: 8px;
+          gap: 6px;
+        }
+        .panel h2 {
+          gap: 3px;
+          font-size: 12px;
+        }
+        .panel .task {
+          padding: 8px 6px;
+          gap: 4px;
+        }
+        .panel .task p {
+          flex-wrap: wrap;
+          gap: 0;
+        }
+        .panel .task button {
+          width: 20px;
+        }
+        .panel .task b {
+          font-size: 13px;
+        }
+        .owner {
+          width: 18px;
+          height: 18px;
+        }
+      }
+      @media (max-width: 330px) {
+        .panel {
+          padding-inline: 8px;
+        }
+        .panel .board {
+          padding-inline: 6px;
+          gap: 5px;
+        }
+        .panel .task {
+          padding-inline: 5px;
+        }
+        .panel .task button {
+          width: 17px;
+        }
+        .panel .task p {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 298px) {
+        .panel .board {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div role="status"></div>
+    <main></main>
+    <script>
+      const root = document.documentElement;
+      const main = document.querySelector("main");
+      const notice = document.querySelector("[role=status]");
+      let seq = 0,
+        context = {},
+        labels;
+      function send(method, params = {}, request = true) {
+        parent.postMessage({ jsonrpc: "2.0", method, params, ...(request ? { id: ++seq } : {}) }, "*");
+      }
+      function call(name, args) {
+        send("tools/call", { name, arguments: args });
+      }
+      function element(tag, cls = "", text = "") {
+        const node = document.createElement(tag);
+        node.className = cls;
+        node.textContent = text;
+        return node;
+      }
+      function action(label, fn, cls = "") {
+        const button = element("button", cls, label);
+        button.type = "button";
+        button.onclick = fn;
+        return button;
+      }
+      function apply(ctx) {
+        Object.assign(context, ctx);
+        if (ctx.theme) root.style.colorScheme = ctx.theme;
+        if (ctx.styles)
+          for (const [key, value] of Object.entries(ctx.styles.variables))
+            root.style.setProperty(key, value);
+        root.lang = context.locale || "en";
+        labels = copy[root.lang.split("-")[0]] || copy.en;
+      }
+      addEventListener("message", (event) => {
+        if (event.source !== parent || event.data?.jsonrpc !== "2.0") return;
+        const { id, method, params, result, error } = event.data;
+        if (id === 1 && result?.hostContext) {
+          apply(result.hostContext);
+          send("ui/notifications/initialized", {}, false);
+          start();
+          return;
+        }
+        if (method === "ui/notifications/host-context-changed") {
+          apply(params);
+          updateContext(params);
+          return;
+        }
+        if (method === "ui/resource-teardown") {
+          parent.postMessage({ jsonrpc: "2.0", id, result: {} }, "*");
+          return;
+        }
+        receive(method, params, result, error, id);
+      });
+      send("ui/initialize", {
+        appInfo: { name: "VibeBoss", version: "1.0.0" },
+        appCapabilities: {},
+        protocolVersion: "2026-01-26",
+      });
+      const copy = {
+        zh: [
+          "全部项目",
+          "待办",
+          "进行中",
+          "已完成",
+          "完成",
+          "恢复",
+          "本周任务",
+          "项任务",
+          "本周进度",
+          "新任务",
+          "负责人",
+          "截止日期",
+          "添加",
+          "取消",
+          "任务已更改，请查看最新进度后重试。",
+          "未能保存任务。",
+        ],
+        en: [
+          "All projects",
+          "To do",
+          "Doing",
+          "Done",
+          "Complete",
+          "Reopen",
+          "This week",
+          "tasks",
+          "Weekly progress",
+          "New task",
+          "Owner",
+          "Due date",
+          "Add",
+          "Cancel",
+          "Task changed. Review it and try again.",
+          "Couldn't save task.",
+        ],
+        de: [
+          "Alle Projekte",
+          "Offen",
+          "In Arbeit",
+          "Erledigt",
+          "Erledigen",
+          "Zurücksetzen",
+          "Diese Woche",
+          "Aufgaben",
+          "Wochenfortschritt",
+          "Neue Aufgabe",
+          "Zuständig",
+          "Fällig",
+          "Hinzufügen",
+          "Abbrechen",
+          "Aufgabe geändert. Bitte erneut prüfen.",
+          "Aufgabe nicht gespeichert.",
+        ],
+        es: [
+          "Todos los proyectos",
+          "Pendiente",
+          "En curso",
+          "Hecho",
+          "Completar",
+          "Reabrir",
+          "Esta semana",
+          "tareas",
+          "Progreso semanal",
+          "Nueva tarea",
+          "Responsable",
+          "Fecha límite",
+          "Añadir",
+          "Cancelar",
+          "La tarea cambió. Revísala e inténtalo de nuevo.",
+          "No se pudo guardar la tarea.",
+        ],
+        fr: [
+          "Tous les projets",
+          "À faire",
+          "En cours",
+          "Terminé",
+          "Terminer",
+          "Rouvrir",
+          "Cette semaine",
+          "tâches",
+          "Progression de la semaine",
+          "Nouvelle tâche",
+          "Responsable",
+          "Échéance",
+          "Ajouter",
+          "Annuler",
+          "La tâche a changé. Vérifiez-la et réessayez.",
+          "Échec de l’enregistrement.",
+        ],
+        ja: [
+          "すべてのプロジェクト",
+          "未着手",
+          "進行中",
+          "完了",
+          "完了",
+          "元に戻す",
+          "今週のタスク",
+          "件",
+          "今週の進捗",
+          "新規タスク",
+          "担当者",
+          "期限",
+          "追加",
+          "キャンセル",
+          "タスクが更新されました。確認して再試行してください。",
+          "保存できませんでした。",
+        ],
+        ko: [
+          "전체 프로젝트",
+          "할 일",
+          "진행 중",
+          "완료",
+          "완료",
+          "다시 열기",
+          "이번 주",
+          "개 작업",
+          "주간 진행률",
+          "새 작업",
+          "담당자",
+          "마감일",
+          "추가",
+          "취소",
+          "작업이 변경되었습니다. 확인하고 다시 시도하세요.",
+          "저장하지 못했습니다.",
+        ],
+        pl: [
+          "Wszystkie projekty",
+          "Do zrobienia",
+          "W toku",
+          "Gotowe",
+          "Ukończ",
+          "Przywróć",
+          "Ten tydzień",
+          "zadań",
+          "Postęp tygodniowy",
+          "Nowe zadanie",
+          "Osoba",
+          "Termin",
+          "Dodaj",
+          "Anuluj",
+          "Zadanie zmienione. Sprawdź i ponów.",
+          "Nie zapisano zadania.",
+        ],
+        pt: [
+          "Todos os projetos",
+          "A fazer",
+          "Em curso",
+          "Feito",
+          "Concluir",
+          "Reabrir",
+          "Esta semana",
+          "tarefas",
+          "Progresso semanal",
+          "Nova tarefa",
+          "Responsável",
+          "Prazo",
+          "Adicionar",
+          "Cancelar",
+          "A tarefa mudou. Confira e tente novamente.",
+          "Não foi possível salvar.",
+        ],
+        ru: [
+          "Все проекты",
+          "Сделать",
+          "В работе",
+          "Готово",
+          "Завершить",
+          "Вернуть",
+          "На этой неделе",
+          "задач",
+          "Прогресс за неделю",
+          "Новая задача",
+          "Исполнитель",
+          "Срок",
+          "Добавить",
+          "Отмена",
+          "Задача изменилась. Проверьте и повторите.",
+          "Не удалось сохранить.",
+        ],
+        sv: [
+          "Alla projekt",
+          "Att göra",
+          "Pågår",
+          "Klart",
+          "Slutför",
+          "Återställ",
+          "Denna vecka",
+          "uppgifter",
+          "Veckans framsteg",
+          "Ny uppgift",
+          "Ansvarig",
+          "Förfallodatum",
+          "Lägg till",
+          "Avbryt",
+          "Uppgiften har ändrats. Kontrollera och försök igen.",
+          "Kunde inte spara uppgiften.",
+        ],
+      };
+      let board,
+        filter = "",
+        panel = false,
+        adding = null,
+        editor = null,
+        saving = 0;
+      const stages = ["todo", "doing", "done"];
+      const icons = {
+        todo: '<circle cx="12" cy="12" r="9"/>',
+        done: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
+        due: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h1m4 0h1m4 0h1M7 17h1m4 0h1"/>',
+      };
+      function start() {
+        panel = context.surface === "panel";
+        main.className = panel ? "panel" : "";
+      }
+      function updateContext(params) {
+        if (params.locale && board) render();
+      }
+      function receive(method, params, result, error, id) {
+        if (error || result?.isError) {
+          notice.textContent = error?.message === "conflict" ? labels[14] : labels[15];
+          saving = 0;
+          if (editor) editor.querySelector(".submit").disabled = false;
+          if (error?.message === "conflict") call("list_tasks", {});
+          return;
+        }
+        const data = (method === "ui/notifications/tool-result" ? params : result)?.structuredContent;
+        if (!data) return;
+        if (result && saving === id) {
+          adding = null;
+          editor = null;
+          saving = 0;
+        }
+        board = data;
+        render();
+      }
+      function dueLabel(due) {
+        if (!/^\d{4}-\d\d-\d\d$/.test(due)) return due;
+        const day = new Date(due + "T12:00:00");
+        const start = new Date();
+        start.setHours(0, 0, 0, 0);
+        start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+        const end = new Date(start);
+        end.setDate(start.getDate() + 7);
+        return day >= start && day < end ? day.toLocaleDateString(root.lang, { weekday: "short" }) : due;
+      }
+      function taskCard(item) {
+        const done = item.status === "done";
+        const card = element("div", "task" + (done ? " done" : ""));
+        const toggle = action("", () => {
+          notice.textContent = "";
+          call("save_task", {
+            projectId: item.projectId,
+            id: item.id,
+            expectedRevision: item.revision,
+            ...(done ? { restore: true } : { status: "done" }),
+          });
+        });
+        toggle.ariaLabel = toggle.title = labels[done ? 5 : 4] + " " + item.title;
+        toggle.innerHTML =
+          '<svg aria-hidden="true" viewBox="0 0 24 24">' +
+          icons[done ? "done" : panel && item.due ? "due" : "todo"] +
+          "</svg>";
+        const title = element("b", "", item.title),
+          meta = element("p");
+        if (!panel) {
+          meta.title = item.due;
+          meta.textContent = [!filter && item.project, dueLabel(item.due), item.owner]
+            .filter(Boolean)
+            .join(" · ");
+          card.append(toggle, title, meta);
+        } else {
+          const due = dueLabel(item.due);
+          meta.append(toggle, element("span", "", due));
+          meta.title = item.due;
+          card.append(title, meta);
+          if (item.owner) {
+            const owner = element("span", "owner", Array.from(item.owner)[0].toUpperCase());
+            owner.ariaLabel = owner.title = item.owner;
+            card.append(owner);
+          }
+        }
+        return card;
+      }
+      function addTask(stage) {
+        adding = stage;
+        editor = element("div", "editor");
+        const [title, owner, due] = labels.slice(9, 12).map((label) => {
+          const field = element("input");
+          field.placeholder = field.ariaLabel = label;
+          return field;
+        });
+        due.type = "date";
+        const save = action(
+          labels[12],
+          () => {
+            if (!title.value.trim()) {
+              title.focus();
+              return;
+            }
+            save.disabled = true;
+            notice.textContent = "";
+            call("save_task", {
+              title: title.value.trim(),
+              owner: owner.value.trim(),
+              due: due.value,
+              status: adding,
+            });
+            saving = seq;
+          },
+          "submit",
+        );
+        title.onkeydown = (e) => {
+          if (e.key === "Enter" && !e.isComposing) save.click();
+        };
+        const footer = element("div");
+        footer.append(
+          action(labels[13], () => {
+            adding = null;
+            editor = null;
+            render();
+          }),
+          save,
+        );
+        editor.append(title, owner, due, footer);
+        render();
+        title.focus();
+      }
+      function render() {
+        const { projects, tasks, total, completed } = board;
+        const wasFocused = editor?.contains(document.activeElement) ? document.activeElement : null;
+        main.replaceChildren();
+        if (!panel) {
+          if (!projects.some((p) => p.id === filter)) filter = "";
+          const seg = element("div", "seg");
+          for (const p of [{ id: "", title: labels[0] }, ...projects]) {
+            const button = action(p.title, () => {
+              filter = p.id;
+              render();
+            });
+            button.setAttribute("aria-pressed", String(filter === p.id));
+            seg.append(button);
+          }
+          main.append(seg);
+        } else {
+          const top = element("div", "between");
+          top.append(element("b", "", labels[6]), element("span", "", total + " " + labels[7]));
+          main.append(top);
+          if (editor) main.append(editor);
+        }
+        const lanes = element("div", "board");
+        stages.forEach((stage, index) => {
+          const lane = element("section", "lane " + stage);
+          const list = tasks.filter((t) => t.status === stage && (!filter || filter === t.projectId));
+          const heading = element("h2", "", labels[index + 1]);
+          heading.append(element("span", "", list.length));
+          if (panel) {
+            const plus = action("+", () => addTask(stage), "plus");
+            plus.ariaLabel = labels[9] + " · " + labels[index + 1];
+            heading.append(plus);
+          }
+          lane.append(heading, ...list.map(taskCard));
+          lanes.append(lane);
+        });
+        main.append(lanes);
+        if (panel) {
+          const summary = element("div", "between");
+          summary.append(
+            element("div", "", labels[8]),
+            element("span", "", completed + " / " + total + " " + labels[3]),
+          );
+          const track = element("div", "progress"),
+            fill = element("div");
+          fill.style.width = (total ? (completed / total) * 100 : 0) + "%";
+          track.append(fill);
+          main.append(summary, track);
+          wasFocused?.focus();
+        }
+      }
+    </script>
+  </body>
+</html>

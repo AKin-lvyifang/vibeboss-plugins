@@ -1,0 +1,46 @@
+name: Check official plugins
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the pinned VibeBoss tools
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: AKin-lvyifang/vibeboss
+          ref: a45eb1e782def0e35182ffae6ee80c1c836a5844
+          path: builder
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
+        with:
+          node-version-file: builder/package.json
+          run-install: false
+      - name: Install the pinned builder dependencies
+        working-directory: builder
+        run: vp install --frozen-lockfile --filter=@t3tools/scripts...
+      - name: Prepare the virus database
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y clamav
+          sudo systemctl stop clamav-freshclam.service || true
+          sudo freshclam
+          clamscan --version
+      - name: Read proposed files
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: content
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify and build without credentials
+        working-directory: builder
+        run: |
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" COMMUNITY_PHASE=official-check COMMUNITY_KIND=plugin COMMUNITY_SOURCE="$GITHUB_WORKSPACE/content" node .github/scripts/vibeboss-community.cjs
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" node scripts/vibeboss/plugins/build.ts --repo ../content --out "$RUNNER_TEMP/packages"

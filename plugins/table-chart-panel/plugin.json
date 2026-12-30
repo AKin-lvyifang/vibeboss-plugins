@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "api": 1,
+  "id": "vibeboss.table-chart-panel",
+  "version": "1.0.0",
+  "name": {
+    "zh": "表格图表",
+    "en": "Table charts"
+  },
+  "summary": {
+    "zh": "将项目中的表格转为柱状图或折线图。",
+    "en": "Turn a table in the current project into a bar or line chart."
+  },
+  "example": {
+    "zh": "将 sales.xlsx 的销售额按月份汇总，画成柱状图",
+    "en": "Chart monthly sales from sales.xlsx"
+  },
+  "category": "data",
+  "tags": [
+    {
+      "zh": "表格",
+      "en": "Tables"
+    },
+    {
+      "zh": "数据可视化",
+      "en": "Charts"
+    }
+  ],
+  "features": [
+    {
+      "zh": "按所选列汇总数据，切换柱状图与折线图。",
+      "en": "Group by a column and switch between bars and lines."
+    }
+  ],
+  "runtime": "quickjs",
+  "places": [
+    "chat",
+    "panel",
+    "tool"
+  ],
+  "permissions": [
+    {
+      "kind": "project.read",
+      "extensions": [
+        "xlsx",
+        "csv"
+      ],
+      "reason": {
+        "zh": "读取当前项目内指定的 Excel 或 CSV 表格。",
+        "en": "Read the requested Excel or CSV file in the current project."
+      }
+    }
+  ],
+  "tools": [
+    {
+      "name": "chart",
+      "description": {
+        "zh": "file 为项目内相对路径，group 和 value 是分组列和数值列的表头，series 可选。默认前两列。",
+        "en": "Chart a project-relative file. Optional group and value header names default to the first two columns. Optionally split by series."
+      },
+      "from": [
+        "panel",
+        "agent"
+      ],
+      "view": "chat",
+      "uses": [
+        "project.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "series": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,615 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Table charts</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--foreground, CanvasText);
+        font: 14px/20px var(--font-sans, system-ui);
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        min-width: 0;
+      }
+      button {
+        background: none;
+        border: 0;
+        cursor: pointer;
+        padding: 0;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 1px;
+      }
+      input,
+      select,
+      .submit {
+        border: 1px solid var(--input);
+        background: var(--card);
+        border-radius: 7px;
+        padding: 6px 9px;
+      }
+      .submit {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        font-weight: 500;
+      }
+      .submit:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      [role="status"] {
+        color: var(--destructive-foreground);
+        margin: 10px 16px;
+        font-size: 13px;
+      }
+      [role="status"]:empty,
+      .fields[hidden] {
+        display: none;
+      }
+      .seg {
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--input) 40%, transparent);
+        flex-wrap: wrap;
+        min-width: 0;
+        max-width: 100%;
+        width: fit-content;
+      }
+      .seg button {
+        min-height: 24px;
+        padding: 0 11px;
+        border-radius: 6px;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+        color: var(--muted-foreground);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--background);
+        color: var(--foreground);
+        box-shadow: 0 1px 2px rgb(0 0 0/10%);
+      }
+      body {
+        margin: 0;
+      }
+      main.panel {
+        padding: 18px 16px;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .fields input:first-child {
+        grid-column: 1/-1;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+      }
+      .plot {
+        min-width: 0;
+        overflow: auto;
+      }
+      .detail {
+        color: var(--muted-foreground);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 330px) {
+        .fields {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div role="status"></div>
+    <main></main>
+    <script>
+      const root = document.documentElement;
+      const main = document.querySelector("main");
+      const notice = document.querySelector("[role=status]");
+      let seq = 0,
+        context = {},
+        labels;
+      function send(method, params = {}, request = true) {
+        parent.postMessage({ jsonrpc: "2.0", method, params, ...(request ? { id: ++seq } : {}) }, "*");
+      }
+      function call(name, args) {
+        send("tools/call", { name, arguments: args });
+      }
+      function element(tag, cls = "", text = "") {
+        const node = document.createElement(tag);
+        node.className = cls;
+        node.textContent = text;
+        return node;
+      }
+      function action(label, fn, cls = "") {
+        const button = element("button", cls, label);
+        button.type = "button";
+        button.onclick = fn;
+        return button;
+      }
+      function apply(ctx) {
+        Object.assign(context, ctx);
+        if (ctx.theme) root.style.colorScheme = ctx.theme;
+        if (ctx.styles)
+          for (const [key, value] of Object.entries(ctx.styles.variables))
+            root.style.setProperty(key, value);
+        root.lang = context.locale || "en";
+        labels = copy[root.lang.split("-")[0]] || copy.en;
+      }
+      addEventListener("message", (event) => {
+        if (event.source !== parent || event.data?.jsonrpc !== "2.0") return;
+        const { id, method, params, result, error } = event.data;
+        if (id === 1 && result?.hostContext) {
+          apply(result.hostContext);
+          send("ui/notifications/initialized", {}, false);
+          start();
+          return;
+        }
+        if (method === "ui/notifications/host-context-changed") {
+          apply(params);
+          updateContext(params);
+          return;
+        }
+        if (method === "ui/resource-teardown") {
+          parent.postMessage({ jsonrpc: "2.0", id, result: {} }, "*");
+          return;
+        }
+        receive(method, params, result, error);
+      });
+      send("ui/initialize", {
+        appInfo: { name: "VibeBoss", version: "1.0.0" },
+        appCapabilities: {},
+        protocolVersion: "2026-01-26",
+      });
+      const copy = {
+        zh: [
+          "表格图表",
+          "柱状图",
+          "折线图",
+          "项目内表格路径",
+          "分组列",
+          "数值列",
+          "系列列",
+          "生成图表",
+          "请检查表格路径和列名。",
+          "当前会话",
+        ],
+        en: [
+          "Table charts",
+          "Bar chart",
+          "Line chart",
+          "Spreadsheet path in project",
+          "Group",
+          "Value",
+          "Series",
+          "Create chart",
+          "Check the file path and column names.",
+          "Current thread",
+        ],
+        de: [
+          "Tabellendiagramme",
+          "Säulen",
+          "Linien",
+          "Tabellenpfad im Projekt",
+          "Gruppe",
+          "Wert",
+          "Reihe",
+          "Diagramm erstellen",
+          "Pfad und Spaltennamen prüfen.",
+          "Dieser Chat",
+        ],
+        es: [
+          "Gráficos de tabla",
+          "Barras",
+          "Líneas",
+          "Ruta del archivo en el proyecto",
+          "Grupo",
+          "Valor",
+          "Serie",
+          "Crear gráfico",
+          "Revisa la ruta y las columnas.",
+          "Conversación actual",
+        ],
+        fr: [
+          "Graphiques",
+          "Barres",
+          "Courbes",
+          "Chemin du tableau dans le projet",
+          "Groupe",
+          "Valeur",
+          "Série",
+          "Créer le graphique",
+          "Vérifiez le chemin et les colonnes.",
+          "Conversation en cours",
+        ],
+        ja: [
+          "表グラフ",
+          "棒グラフ",
+          "折れ線",
+          "プロジェクト内の表のパス",
+          "グループ列",
+          "値の列",
+          "系列列",
+          "グラフを作成",
+          "パスと列名を確認してください。",
+          "現在の会話",
+        ],
+        ko: [
+          "표 차트",
+          "막대",
+          "꺾은선",
+          "프로젝트 내 파일 경로",
+          "그룹 열",
+          "값 열",
+          "계열 열",
+          "차트 만들기",
+          "경로와 열 이름을 확인하세요.",
+          "현재 대화",
+        ],
+        pl: [
+          "Wykresy",
+          "Słupki",
+          "Linie",
+          "Ścieżka arkusza w projekcie",
+          "Grupa",
+          "Wartość",
+          "Seria",
+          "Utwórz wykres",
+          "Sprawdź ścieżkę i kolumny.",
+          "Bieżący wątek",
+        ],
+        pt: [
+          "Gráficos",
+          "Barras",
+          "Linhas",
+          "Caminho da planilha no projeto",
+          "Grupo",
+          "Valor",
+          "Série",
+          "Gerar gráfico",
+          "Verifique o caminho e as colunas.",
+          "Conversa atual",
+        ],
+        ru: [
+          "Диаграммы",
+          "Столбцы",
+          "Линии",
+          "Путь к таблице в проекте",
+          "Группа",
+          "Значение",
+          "Серия",
+          "Построить",
+          "Проверьте путь и столбцы.",
+          "Текущий чат",
+        ],
+        sv: [
+          "Tabelldiagram",
+          "Staplar",
+          "Linjer",
+          "Sökväg till kalkylblad i projektet",
+          "Grupp",
+          "Värde",
+          "Serie",
+          "Skapa diagram",
+          "Kontrollera sökvägen och kolumnerna.",
+          "Aktuell tråd",
+        ],
+      };
+      let data,
+        mode = "bars",
+        panel = false,
+        controls,
+        submit;
+      const plot = element("div", "plot"),
+        canvas = element("canvas");
+      const ctx = canvas.getContext("2d");
+      plot.append(canvas);
+      function start() {
+        panel = context.surface === "panel";
+        mode = context.chartType || mode;
+        if (panel) {
+          main.className = "panel";
+          controls = element("div", "controls");
+          main.append(controls);
+          const fields = element("div", "fields");
+          const inputs = labels.slice(3, 7).map((label) => {
+            const field = element("input");
+            field.placeholder = field.ariaLabel = label;
+            return field;
+          });
+          submit = action(
+            labels[7],
+            () => {
+              const [file, group, value, series] = inputs.map((input) => input.value.trim());
+              if (!file) {
+                inputs[0].focus();
+                return;
+              }
+              submit.disabled = true;
+              notice.textContent = "";
+              call("chart", {
+                file,
+                ...(group ? { group } : {}),
+                ...(value ? { value } : {}),
+                ...(series ? { series } : {}),
+              });
+            },
+            "submit",
+          );
+          fields.append(...inputs, submit);
+          main.append(fields);
+          toolbar();
+        }
+        main.append(plot);
+        new ResizeObserver(draw).observe(main);
+      }
+      function toolbar() {
+        if (!panel) return;
+        controls.replaceChildren(element("b", "", labels[0]));
+        if (!data) {
+          controls.append(element("span", "detail", labels[9]));
+          return;
+        }
+        const tabs = element("div", "seg");
+        ["bars", "lines"].forEach((type, i) => {
+          const tab = action(labels[1 + i], () => {
+            mode = type;
+            toolbar();
+            draw();
+          });
+          tab.setAttribute("aria-pressed", String(type === mode));
+          tabs.append(tab);
+        });
+        controls.append(tabs);
+      }
+      function updateContext(next) {
+        if (next.chartType) mode = next.chartType;
+        if (next.locale || next.chartType) toolbar();
+        if (next.theme || next.styles || next.locale || next.chartType || next.displayMode) draw();
+      }
+      function receive(method, params, result, error) {
+        if (method === "ui/notifications/vibeboss-chart-png" && data) {
+          canvas.toBlob((blob) => parent.postMessage(blob, "*"), "image/png");
+          return;
+        }
+        if (submit) submit.disabled = false;
+        if (error || result?.isError) {
+          notice.textContent = labels[8];
+          return;
+        }
+        const next = (method === "ui/notifications/tool-result" ? params : result)?.structuredContent;
+        if (!next) return;
+        data = next;
+        notice.textContent = "";
+        if (panel) {
+          main.querySelector(".fields").hidden = true;
+          toolbar();
+        }
+        draw();
+      }
+      function draw() {
+        if (!data || !plot.clientWidth) return;
+        const { series, labels: keys, value } = data;
+        const lines = mode === "lines",
+          count = keys.length;
+        const width = plot.clientWidth,
+          narrow = width < 440;
+        const height =
+          context.displayMode === "fullscreen"
+            ? innerHeight
+            : Math.round(
+                Math.max(narrow ? 226 : 242, Math.min((width * (lines ? 274 : 242)) / 520, 510)),
+              );
+        const fontSize = Math.max(11, Math.min(18, width / 43));
+        const ratio = Math.min(3, Math.max(2, devicePixelRatio));
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        canvas.style.height = height + "px";
+        ctx.scale(ratio, ratio);
+        const vars = context.styles.variables;
+        const bg = vars["--card"],
+          ink = vars["--foreground"],
+          muted = vars["--muted-foreground"],
+          border = vars["--border"];
+        const colors = [
+          lines ? muted : vars["--success-foreground"],
+          vars["--info-foreground"],
+          vars["--warning"],
+          vars["--chart-4"],
+          vars["--chart-5"],
+          vars["--destructive"],
+        ];
+        if (series.length === 1) colors[0] = colors[1];
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, width, height);
+        const format = (n) =>
+          n.toLocaleString(root.lang, {
+            maximumFractionDigits: 2,
+            notation: Math.abs(n) >= 10000 ? "compact" : "standard",
+          });
+        function text(
+          str,
+          x,
+          y,
+          color = muted,
+          align = "left",
+          size = fontSize,
+          bold = 400,
+          max = width,
+        ) {
+          ctx.fillStyle = color;
+          ctx.textAlign = align;
+          ctx.textBaseline = "middle";
+          ctx.font = bold + " " + size + "px " + vars["--font-sans"];
+          ctx.fillText(str, x, y, Math.max(1, max));
+        }
+        function dot(x, y, r, color) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        function rule(x1, y1, x2, y2, color, w = 1) {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = w;
+          ctx.stroke();
+        }
+        const titleY = fontSize * 2;
+        const separate = narrow || lines || series.length > 3;
+        const legendY = separate ? titleY + fontSize * 1.9 : titleY;
+        const legendWidth = Math.min(fontSize * 6.4, (width - 20) / series.length);
+        const numberStyle = series.length === 2 && lines;
+        text(
+          value,
+          narrow ? 12 : width * 0.05,
+          titleY,
+          ink,
+          "left",
+          fontSize * 1.24,
+          600,
+          separate ? width * 0.6 : width - legendWidth * series.length - 26,
+        );
+        if (numberStyle) {
+          const a = series[0].values.at(-1),
+            b = series[1].values.at(-1);
+          if (a > 0 && b != null) {
+            const change = (b - a) / a;
+            text(
+              keys.at(-1) +
+                "  " +
+                change.toLocaleString(root.lang, {
+                  style: "percent",
+                  maximumFractionDigits: 1,
+                  signDisplay: "exceptZero",
+                }),
+              width - 12,
+              titleY,
+              colors[1],
+              "right",
+              fontSize,
+              550,
+              width * 0.38,
+            );
+          }
+        }
+        series.forEach(({ name }, i) => {
+          const x = (separate ? 14 : width - legendWidth * series.length - 10) + legendWidth * i;
+          dot(x, legendY, 4, colors[i % colors.length]);
+          text(name, x + 9, legendY, muted, "left", fontSize, 400, legendWidth - 15);
+        });
+        const numbers = series.flatMap((s) => s.values.filter((v) => v !== null));
+        const min = Math.min(0, ...numbers),
+          max = Math.max(0, ...numbers);
+        const unit = 10 ** Math.floor(Math.log10((max - min || 1) / 4));
+        const step = Math.ceil((max - min || 1) / 4 / unit) * unit;
+        const top = legendY + fontSize * 2.7,
+          bottom = height - fontSize * 3.1;
+        const start = Math.floor(min / step) * step,
+          end = Math.max(start + step, Math.ceil(max / step) * step);
+        const left = lines ? fontSize * 1.5 : fontSize * 4.1,
+          right = width - fontSize * 1.5;
+        const X = (right - left) / count,
+          Y = (n) => bottom - ((n - start) / (end - start)) * (bottom - top);
+        const color = (i) => colors[i % colors.length];
+        const xAt = (i) => left + (i + 0.5) * X;
+        const column = Math.min(fontSize * 1.8, (X * 0.62) / series.length);
+        for (let i = 0; i <= Math.round((end - start) / step); i++) {
+          const tick = start + i * step,
+            y = Y(tick);
+          rule(left, y, right, y, border);
+          if (!lines) text(format(tick), left - 7, y, muted, "right", fontSize, 400, left - 10);
+        }
+        const stride = Math.max(1, Math.ceil((fontSize * 2.9) / X));
+        keys.forEach((label, i) => {
+          if (i % stride === 0)
+            text(
+              label,
+              xAt(i),
+              bottom + fontSize * 1.75,
+              muted,
+              "center",
+              fontSize,
+              400,
+              X * stride * 0.94,
+            );
+        });
+        series.forEach(({ values }, i) => {
+          let prev = null;
+          values.forEach((n, k) => {
+            if (n == null) {
+              prev = null;
+              return;
+            }
+            const x = xAt(k),
+              y = Y(n),
+              c = color(i);
+            if (lines) {
+              if (prev) rule(prev.x, prev.y, x, y, c, 2.5);
+              if (X >= 8) dot(x, y, 3.7, c);
+              prev = { x, y };
+            } else {
+              const bx = x + (i - series.length / 2) * column;
+              ctx.beginPath();
+              ctx.roundRect(
+                bx + column * 0.08,
+                Math.min(Y(0), y),
+                column * 0.84,
+                Math.abs(Y(0) - y),
+                n >= 0 ? [3, 3, 0, 0] : [0, 0, 3, 3],
+              );
+              ctx.fillStyle = c;
+              ctx.fill();
+            }
+            if (stride === 1 && (lines || i === series.length - 1)) {
+              const tx = lines ? x : x + column * (i - (series.length - 1) / 2);
+              const below = lines && i === 0 && series.length > 1 && n < (series[1].values[k] ?? n);
+              text(
+                format(n),
+                tx,
+                y + (below && y < bottom - 16 ? fontSize * 1.4 : -fontSize),
+                c,
+                "center",
+                fontSize,
+                500,
+                X * 0.86,
+              );
+            }
+          });
+        });
+        canvas.ariaLabel = [value, ...series.map((s) => s.name)].join(" · ");
+        if (!panel && context.displayMode !== "fullscreen")
+          send("ui/notifications/size-changed", { height }, false);
+      }
+    </script>
+  </body>
+</html>

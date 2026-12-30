@@ -1,0 +1,10 @@
+{
+  "01-bars.png": {
+    "zh": "按月份汇总销售额，用柱状图对比两年的数据。",
+    "en": "Compare monthly sales across two years in a bar chart."
+  },
+  "02-lines.png": {
+    "zh": "切换到折线图，查看两年下半年的销售趋势。",
+    "en": "Switch to a line chart to compare sales trends from July to December."
+  }
+}
