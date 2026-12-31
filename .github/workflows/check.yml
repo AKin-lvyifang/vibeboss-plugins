@@ -12,7 +12,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: AKin-lvyifang/vibeboss
-          ref: 727b57efa842b86a39c492bdd3653b646c1a0436
+          ref: 7ba592a7ee0751b3bb4a8b3c01282a63bb3c9f43
           path: builder
           persist-credentials: false
           sparse-checkout: |
@@ -40,6 +40,10 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Validate highlights from the proposed commit
+        working-directory: builder
+        run: |
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" COMMUNITY_PHASE=highlights-check COMMUNITY_SOURCE="$GITHUB_WORKSPACE/content" node .github/scripts/vibeboss-community.cjs
       - name: Verify and build without credentials
         working-directory: builder
         run: |
