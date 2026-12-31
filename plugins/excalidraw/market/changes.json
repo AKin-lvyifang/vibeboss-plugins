@@ -1,4 +1,4 @@
 {
-  "zh": "断网时保留正在编辑的内容，连接恢复后自动保存。此功能需要下一版 VibeBoss。",
-  "en": "Your edits stay on screen while offline and save automatically when you reconnect. This requires the next version of VibeBoss."
+  "zh": "断网时保留正在编辑的内容，连接恢复后自动保存。此功能需要 VibeBoss 0.1.119 或更高版本。",
+  "en": "Your edits stay on screen while offline and save automatically when you reconnect. This requires VibeBoss 0.1.119 or later."
 }
