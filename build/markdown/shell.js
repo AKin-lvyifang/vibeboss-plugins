@@ -1,3 +1,4 @@
+import { saveOnRefresh } from "../save-refresh.js";
 export function plugin(config) {
   const id = (name) => document.getElementById(name);
   const source = id("source"),
@@ -6,6 +7,7 @@ export function plugin(config) {
   const state = { locale: "zh", theme: "light", surface: "side" };
   const t = (zh, en) => (state.locale.startsWith("zh") ? zh : en);
   const pending = new Map();
+  const saves = saveOnRefresh(() => state.surface === "side");
   const post = (data) => parent.postMessage({ jsonrpc: "2.0", ...data }, "*");
   let seq = 0;
   function request(method, params) {
@@ -172,6 +174,7 @@ export function plugin(config) {
   }
   async function receive(data) {
     if (!data) return;
+    saves.refreshed();
     if (state.surface === "chat") {
       show(data.doc, data.source);
       return;
@@ -196,14 +199,17 @@ export function plugin(config) {
     }
     if (!dirty) return true;
     if (issue) return false;
-    const text = source.value;
-    if (new TextEncoder().encode(JSON.stringify(text)).length > 200 * 1024) {
-      issue = "limit";
-      status();
-      return false;
-    }
-    saving = call("update", { id: doc.id, projectId: project, expectedRevision: doc.revision, source: text })
-      .then((data) => {
+    saving = saves
+      .save(async () => {
+        const text = source.value;
+        if (new TextEncoder().encode(JSON.stringify(text)).length > 200 * 1024)
+          throw Error("resource_limit");
+        const data = await call("update", {
+          id: doc.id,
+          projectId: project,
+          expectedRevision: doc.revision,
+          source: text,
+        });
         doc = data.doc;
         dirty = source.value !== text;
       })
