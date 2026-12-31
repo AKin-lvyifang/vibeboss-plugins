@@ -973,26 +973,26 @@
     },
     "plugin:vibeboss.tencent-docs": {
       "reason": {
-        "zh": "适合团队平时用腾讯文档协作的人。可以把对话里整理好的内容直接存成在线文档或表格。首次使用要填个人令牌，部分功能需要会员。",
-        "en": "For teams that work together in Tencent Docs. Save what you prepare in a conversation as an online document or sheet. It needs a personal token, and some features require membership."
+        "zh": "适合平时用腾讯文档协作的团队。可以把对话里整理好的内容直接存成在线文档或表格。首次使用要填个人令牌，部分功能需要腾讯文档会员。",
+        "en": "For teams that work together in Tencent Docs. Save what you prepare in a conversation as an online document or sheet. It needs a personal token, and some features require a paid Tencent Docs plan."
       }
     },
     "plugin:vibeboss.yuque": {
       "reason": {
-        "zh": "适合用语雀维护知识库的团队。可以让智能体找到旧文档并补充内容，不用另写一份。使用前要安装 Node.js 并填写访问令牌。",
-        "en": "For teams maintaining a knowledge base in Yuque. The agent can find an existing document and add to it instead of starting another. It needs Node.js and an access token."
+        "zh": "适合用语雀维护知识库的团队。可以让智能体找到旧文档并补充内容，不用另写一份。使用前要安装 Node.js 18 或更高版本，并填写个人访问令牌。",
+        "en": "For teams maintaining a knowledge base in Yuque. The agent can find an existing document and add to it instead of starting a new one. It needs Node.js 18 or later and a personal access token."
       }
     },
     "plugin:vibeboss.minimax-hailuo": {
       "reason": {
-        "zh": "适合需要短视频素材的人。用一张产品图或一段文字就能生成视频，也能生成图片和语音。每次生成都由 MiniMax 收费，建议先用短片试效果。",
-        "en": "For people who need short video clips. Generate video from a product image or a text prompt, as well as images and speech. MiniMax charges for each generation, so try a short clip first."
+        "zh": "适合需要短视频素材的人。用一张产品图或一段文字就能生成视频，也能生成图片和语音。需要安装 uv 并填写 MiniMax 国内站密钥，每次生成都收费，建议先用短片试效果。",
+        "en": "For people who need short video clips. Generate video from a product image or a text prompt, as well as images and speech. It needs uv and a MiniMax China API key. Each generation is charged, so try a short clip first."
       }
     },
     "plugin:vibeboss.volcengine-ark": {
       "reason": {
-        "zh": "适合要连着做海报和动态视频的人。可以先生成图片，满意后再让它动起来。只支持 Agent Plan 专属密钥，普通方舟密钥用不了。",
-        "en": "For people making a poster and then a moving version of it. Generate the image first, then animate it once you like it. Only Agent Plan keys work, not standard Ark keys."
+        "zh": "适合要做海报，再把它变成动态视频的人。可以先生成图片，满意后再让它动起来。只支持 Agent Plan 专属密钥，普通方舟密钥和 Coding Plan 密钥都用不了。",
+        "en": "For people making a poster and then a moving version of it. Generate the image first, then animate it once you like it. Only Agent Plan keys work. Standard Ark and Coding Plan keys do not."
       }
     },
     "plugin:vibeboss.github": {
@@ -1069,26 +1069,26 @@
     },
     "plugin:vibeboss.perplexity": {
       "reason": {
-        "zh": "适合要写调研并附上出处的人。回答会带来源，方便逐条核对。搜索、提取和回答都按 API 用量收费，普通查询可以先用免费的搜索插件。",
-        "en": "For people writing research that needs sources. Answers include them, so you can check each point. Searches, extraction and answers are billed by API usage, so try a free search plugin for simple lookups."
+        "zh": "适合要写调研并附上出处的人。回答会带来源，方便逐条核对。搜索、提取网页正文和回答都按 API 用量收费，普通查询可以先用免费的搜索插件。",
+        "en": "For people writing research that needs sources. Answers include sources, so you can check each point. Searches, page extraction and answers are billed by API usage, so try a free search plugin for simple lookups."
       }
     },
     "plugin:vibeboss.tencent-maps": {
       "reason": {
-        "zh": "适合安排国内出行和线下活动的人。可以一次比较驾车、公交和步行路线，还能查地点和天气。使用前要申请腾讯位置服务的密钥。",
-        "en": "For people planning trips and events in China. Compare driving, transit and walking routes at once, and look up places and weather. It needs a Tencent Location Service key."
+        "zh": "适合安排国内出行和线下活动的人。可以一次比较驾车、公交和步行路线，还能查地点和天气。使用前要申请腾讯位置服务的密钥，并开启 WebService API。",
+        "en": "For people planning trips and events in China. Compare driving, transit and walking routes at once, and look up places and weather. It needs a Tencent Location Service key with WebService API enabled."
       }
     },
     "plugin:vibeboss.didi": {
       "reason": {
-        "zh": "适合常打车、想先看价格的人。可以先问预估车费，再决定要不要叫车。叫车会产生真实订单和费用，确认前先核对起点和终点。",
-        "en": "For people who often take taxis and want to see the price first. Get a fare estimate, then decide whether to book. Bookings create real orders and charges, so check the pickup and destination first."
+        "zh": "适合常打车、想先看价格的人。可以先问预估车费，再决定要不要叫车。使用前要填写滴滴的个人 MCP 密钥。叫车会产生真实订单和费用，确认前先核对起点和终点。",
+        "en": "For people who often book rides and want to see the price first. Get a fare estimate, then decide whether to book. It needs a personal DiDi MCP key. Bookings create real orders and charges, so check the pickup and destination before confirming."
       }
     },
     "plugin:vibeboss.exa": {
       "reason": {
-        "zh": "适合要快速找资料的人。不用注册就能搜索网页并读取正文，适合先收集文章再整理要点。免费使用有频率限制，搜得太密会暂时用不了。",
-        "en": "For people gathering material quickly. Search the web and read full pages with no sign-up, then turn the articles into key points. Free use is rate limited, so frequent searches may pause."
+        "zh": "适合要快速找资料的人。不用注册就能搜索网页并读取正文，可以先收集文章，再整理要点。免费使用有频率限制，搜得太频繁会暂时用不了。",
+        "en": "For people gathering material quickly. Search the web and read full pages with no sign-up, then turn the articles into key points. Free use is rate limited, so frequent searches may be blocked for a while."
       }
     },
     "plugin:vibeboss.tavily": {
@@ -1117,8 +1117,8 @@
     },
     "plugin:vibeboss.aws-knowledge": {
       "reason": {
-        "zh": "适合在 AWS 上选服务和配置的人。可以对比不同方案，还能查某个区域是否支持。它只查文档，不会改动你的 AWS 账号。",
-        "en": "For people choosing and setting up AWS services. Compare options and check whether a region supports them. It only reads documentation and does not change your AWS account."
+        "zh": "适合在 AWS 上选服务和配置的人。可以对比不同服务，还能查某个区域支持哪些服务。它只查文档，不会改动 AWS 账号。",
+        "en": "For people choosing and setting up AWS services. Compare services and check which ones a region supports. It only reads documentation and does not change your AWS account."
       }
     },
     "plugin:vibeboss.cloudflare-docs": {
@@ -1129,8 +1129,8 @@
     },
     "plugin:vibeboss.openai-docs": {
       "reason": {
-        "zh": "适合正在接入 OpenAI 接口的开发者。写代码前先查官方的参数和示例，减少写错接口的情况。它只查文档，不会调用你的 OpenAI 账号。",
-        "en": "For developers building with the OpenAI API. Check official parameters and examples before writing code, so fewer calls are wrong. It only reads documentation and does not use your OpenAI account."
+        "zh": "适合正在接入 OpenAI 接口的开发者。写代码前先查官方的参数和示例，减少写错接口的情况。它只查文档，不会用到 OpenAI 账号。",
+        "en": "For developers building with the OpenAI API. Check official parameters and examples before writing code to avoid mistakes. It only reads documentation and does not use your OpenAI account."
       }
     },
     "plugin:vibeboss.langchain-docs": {
