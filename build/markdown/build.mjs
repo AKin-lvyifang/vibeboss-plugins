@@ -25,7 +25,7 @@ export async function bundle(build, settings, options = {}) {
     format: 1,
     api: 1,
     id: "vibeboss." + slug,
-    version: "1.0.1",
+    version: "1.0.2",
     ...listing,
     runtime: "quickjs",
     places: ["chat", "panel", "side", "tool"],

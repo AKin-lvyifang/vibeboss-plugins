@@ -49,7 +49,7 @@ export default {
   format: 1,
   api: 1,
   id: "vibeboss.excalidraw",
-  version: "1.0.2",
+  version: "1.0.3",
   name: pair("Excalidraw 白板", "Excalidraw Whiteboard"),
   summary: pair(
     "在对话里画架构图和流程图，在白板上拖动图形、修改文字。目前不支持粘贴图片，单张白板最多 736 KB。",

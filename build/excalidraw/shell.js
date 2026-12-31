@@ -1,18 +1,20 @@
+import { saveOnRefresh } from "../save-refresh.js";
 import rough from "roughjs/bin/rough";
 const app = document.getElementById("app");
 let context = {},
   editor,
   seq = 0;
 const pending = new Map();
+const saves = saveOnRefresh();
 const send = (payload) => parent.postMessage({ jsonrpc: "2.0", ...payload }, "*");
 function request(method, params) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
-    const timer = setTimeout(() => {
+    const cancel = saves.timeout(() => {
       pending.delete(id);
       reject(Error("timeout"));
     }, 30000);
-    pending.set(id, { resolve, reject, timer });
+    pending.set(id, { resolve, reject, cancel });
     send({ id, method, params });
   });
 }
@@ -35,6 +37,11 @@ function setup(host) {
 window.addEventListener("message", (event) => {
   if (event.source !== parent || event.data?.jsonrpc !== "2.0") return;
   const { id, method, result, error, params } = event.data;
+  if (saves.connection(method)) {
+    if (method === "ui/notifications/vibeboss-reconnected") void editor?.resume();
+    else if (document.activeElement?.matches("textarea.excalidraw-wysiwyg")) document.activeElement.blur();
+    return;
+  }
   if (method === "ui/resource-teardown") return send({ id, result: {} });
   if (method === "ui/notifications/host-context-changed") return setup(params);
   if (method === "ui/notifications/tool-result" && params.structuredContent) {
@@ -43,9 +50,9 @@ window.addEventListener("message", (event) => {
     } else editor?.receive(params.structuredContent);
   }
   if (pending.has(id)) {
-    const { resolve, reject, timer } = pending.get(id);
+    const { resolve, reject, cancel } = pending.get(id);
     pending.delete(id);
-    clearTimeout(timer);
+    cancel();
     if (error || result?.isError) reject(Error(error?.message || "refused"));
     else resolve(result);
   }
@@ -171,7 +178,7 @@ function showCard({ board, preview: scene }) {
   window.addEventListener("resize", fit);
 }
 request("ui/initialize", {
-  appInfo: { name: "Excalidraw Whiteboard", version: "1.0.2" },
+  appInfo: { name: "Excalidraw Whiteboard", version: "1.0.3" },
   appCapabilities: {},
   protocolVersion: "2026-01-26",
 })
@@ -195,7 +202,7 @@ request("ui/initialize", {
       }
       window.EXCALIDRAW_EXPORT_SOURCE = "VibeBoss";
       startEditor();
-      editor = window.createWhiteboard({ app, call, request, tr, getContext: () => context });
+      editor = window.createWhiteboard({ app, call, request, tr, saves, getContext: () => context });
     }
     send({ method: "ui/notifications/initialized", params: {} });
   })

@@ -13,11 +13,11 @@ export function plugin(config) {
   function request(method, params) {
     return new Promise((resolve, reject) => {
       const key = ++seq;
-      const timer = setTimeout(() => {
+      const cancel = saves.timeout(() => {
         pending.delete(key);
         reject(Error("timeout"));
       }, 60000);
-      pending.set(key, { resolve, reject, timer });
+      pending.set(key, { resolve, reject, cancel });
       post({ id: key, method, params });
     });
   }
@@ -146,6 +146,7 @@ export function plugin(config) {
   function show(item, content = "") {
     clearTimeout(timer);
     message = opening = null;
+    saves.forget();
     doc = item;
     source.dataset.documentId = item?.id ?? "";
     source.dataset.projectId = project ?? "";
@@ -242,10 +243,17 @@ export function plugin(config) {
           throw Error("conflict");
         const text = source.value;
         if (new TextEncoder().encode(JSON.stringify(text)).length > 200 * 1024) throw Error("resource_limit");
-        const data = await call("update", { ...target, source: text });
-        if (data.doc?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
-        doc = data.doc;
-        dirty = source.value !== text;
+        await saves.update({
+          target,
+          read: (key) => call("read", key),
+          write: () => call("update", { ...target, source: text }),
+          matches: (data) => data.source === text,
+          accept(data) {
+            if (data.doc?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
+            doc = data.doc;
+            dirty = source.value !== text;
+          },
+        });
       })
       .catch((e) => {
         issue =
@@ -448,9 +456,19 @@ export function plugin(config) {
       draw();
     }
   }
+  async function resume() {
+    if (dirty && issue === "save") {
+      issue = null;
+      await flush();
+    }
+  }
   addEventListener("message", (e) => {
     if (e.source !== parent || e.data?.jsonrpc !== "2.0") return;
     const { id: key, method, params, result, error } = e.data;
+    if (saves.connection(method)) {
+      if (method === "ui/notifications/vibeboss-reconnected") void resume();
+      return;
+    }
     if (method === "ui/resource-teardown") return post({ id: key, result: {} });
     if (method === "ui/notifications/host-context-changed") return setup(params);
     if (method === "ui/notifications/tool-result")
@@ -458,8 +476,8 @@ export function plugin(config) {
         notify(t("加载失败，请重新打开。", "Could not load. Reopen to retry.")),
       );
     if (!pending.has(key)) return;
-    const { resolve, reject, timer } = pending.get(key);
-    clearTimeout(timer);
+    const { resolve, reject, cancel } = pending.get(key);
+    cancel();
     pending.delete(key);
     if (error || result?.isError) reject(Error(error?.message ?? "refused"));
     else resolve(result);

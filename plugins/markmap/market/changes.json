@@ -1,4 +1,4 @@
 {
-  "zh": "修复新建或切换导图时，立即输入的文字可能丢失或写入上一份导图的问题。",
-  "en": "Fixed an issue where typing while creating or switching to a mind map could discard the text or save it to the previous mind map."
+  "zh": "断网时保留正在编辑的内容，连接恢复后自动保存。此功能需要下一版 VibeBoss。",
+  "en": "Your edits stay on screen while offline and save automatically when you reconnect. This requires the next version of VibeBoss."
 }
