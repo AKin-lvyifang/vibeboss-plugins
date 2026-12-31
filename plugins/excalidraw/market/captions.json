@@ -1,0 +1,10 @@
+{
+  "01-board.png": {
+    "zh": "在白板中查看订单架构，拖动节点或双击修改文字。",
+    "en": "Move nodes or double-click labels to edit the order architecture."
+  },
+  "02-flow.png": {
+    "zh": "在深色模式中查看支付流程和失败重试路径。",
+    "en": "Review the payment flow and retry path in dark mode."
+  }
+}

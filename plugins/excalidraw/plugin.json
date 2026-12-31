@@ -1,0 +1,587 @@
+{
+  "format": 1,
+  "api": 1,
+  "id": "vibeboss.excalidraw",
+  "version": "1.0.0",
+  "name": {
+    "zh": "Excalidraw 白板",
+    "en": "Excalidraw Whiteboard"
+  },
+  "summary": {
+    "zh": "在对话里画架构图和流程图，在白板上拖动图形、修改文字。目前不支持粘贴图片，单张白板最多 736 KB。",
+    "en": "Sketch diagrams in chat, then move shapes and edit labels on the board. Pasting images is not supported yet. Each board is limited to 736 KB."
+  },
+  "example": {
+    "zh": "画一张从下单、支付到发货的流程图，标出付款失败后的重试路径。",
+    "en": "Draw the checkout and shipping flow, including a retry after a failed payment."
+  },
+  "category": "canvas",
+  "tags": [
+    {
+      "zh": "架构图",
+      "en": "Architecture"
+    },
+    {
+      "zh": "流程图",
+      "en": "Flowcharts"
+    }
+  ],
+  "features": [
+    {
+      "zh": "手动调整后，可请智能体继续修改同一张图。",
+      "en": "Keep editing the same diagram with your agent after manual changes."
+    },
+    {
+      "zh": "中文手写字体随插件安装，断网可用。",
+      "en": "Includes a Chinese handwriting font for offline use."
+    }
+  ],
+  "runtime": "quickjs",
+  "places": [
+    "chat",
+    "panel",
+    "side",
+    "tool"
+  ],
+  "permissions": [
+    {
+      "kind": "storage",
+      "reason": {
+        "zh": "在本机按项目保存白板及其版本号。",
+        "en": "Store boards and their revision numbers locally by project."
+      }
+    }
+  ],
+  "tools": [
+    {
+      "name": "format",
+      "description": {
+        "zh": "查看绘图格式和示例。",
+        "en": "Read the drawing format and an example."
+      },
+      "from": [
+        "agent"
+      ],
+      "uses": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_boards",
+      "description": {
+        "zh": "列出白板，最近修改的排在前面。",
+        "en": "List boards, most recently changed first."
+      },
+      "from": [
+        "agent",
+        "panel",
+        "side"
+      ],
+      "uses": [
+        "storage.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_board",
+      "description": {
+        "zh": "按格式新建白板并显示卡片。",
+        "en": "Create a board and show its preview."
+      },
+      "from": [
+        "agent"
+      ],
+      "uses": [
+        "storage.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "rectangle",
+                    "ellipse",
+                    "diamond",
+                    "text",
+                    "arrow",
+                    "line"
+                  ]
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "fontSize": {
+                  "type": "number"
+                },
+                "strokeColor": {
+                  "type": "string"
+                },
+                "backgroundColor": {
+                  "type": "string"
+                },
+                "strokeWidth": {
+                  "type": "number"
+                },
+                "roughness": {
+                  "type": "number"
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "strokeStyle": {
+                  "type": "string",
+                  "enum": [
+                    "solid",
+                    "dashed",
+                    "dotted"
+                  ]
+                },
+                "fillStyle": {
+                  "type": "string",
+                  "enum": [
+                    "solid",
+                    "hachure",
+                    "cross-hatch",
+                    "zigzag"
+                  ]
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "title",
+          "elements"
+        ],
+        "additionalProperties": false
+      },
+      "view": "chat"
+    },
+    {
+      "name": "read_board",
+      "description": {
+        "zh": "读取白板及版本号，默认最近修改的一张。可按 offset 分页。",
+        "en": "Read a board and its revision, defaulting to the most recent. Page with offset."
+      },
+      "from": [
+        "agent"
+      ],
+      "uses": [
+        "storage.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_board",
+      "description": {
+        "zh": "按元素编号新增、修改或删除。版本冲突时必须重新读取。",
+        "en": "Add, update or remove elements by id. Read again on conflict."
+      },
+      "from": [
+        "agent"
+      ],
+      "uses": [
+        "storage.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          },
+          "add": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "rectangle",
+                    "ellipse",
+                    "diamond",
+                    "text",
+                    "arrow",
+                    "line"
+                  ]
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "fontSize": {
+                  "type": "number"
+                },
+                "strokeColor": {
+                  "type": "string"
+                },
+                "backgroundColor": {
+                  "type": "string"
+                },
+                "strokeWidth": {
+                  "type": "number"
+                },
+                "roughness": {
+                  "type": "number"
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "strokeStyle": {
+                  "type": "string",
+                  "enum": [
+                    "solid",
+                    "dashed",
+                    "dotted"
+                  ]
+                },
+                "fillStyle": {
+                  "type": "string",
+                  "enum": [
+                    "solid",
+                    "hachure",
+                    "cross-hatch",
+                    "zigzag"
+                  ]
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "update": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "rectangle",
+                    "ellipse",
+                    "diamond",
+                    "text",
+                    "arrow",
+                    "line"
+                  ]
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "fontSize": {
+                  "type": "number"
+                },
+                "strokeColor": {
+                  "type": "string"
+                },
+                "backgroundColor": {
+                  "type": "string"
+                },
+                "strokeWidth": {
+                  "type": "number"
+                },
+                "roughness": {
+                  "type": "number"
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "strokeStyle": {
+                  "type": "string",
+                  "enum": [
+                    "solid",
+                    "dashed",
+                    "dotted"
+                  ]
+                },
+                "fillStyle": {
+                  "type": "string",
+                  "enum": [
+                    "solid",
+                    "hachure",
+                    "cross-hatch",
+                    "zigzag"
+                  ]
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "remove": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
+      },
+      "view": "chat"
+    },
+    {
+      "name": "open_board",
+      "description": {
+        "zh": "打开白板。",
+        "en": "Open a board."
+      },
+      "from": [
+        "panel",
+        "side"
+      ],
+      "uses": [
+        "storage.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "stage_board",
+      "description": {
+        "zh": "暂存大图的一段。",
+        "en": "Stage one part of a large edit."
+      },
+      "from": [
+        "panel",
+        "side"
+      ],
+      "uses": [
+        "storage.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "upload": {
+            "type": "string"
+          },
+          "part": {
+            "type": "integer"
+          },
+          "chunk": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "upload",
+          "part",
+          "chunk"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "save_board",
+      "description": {
+        "zh": "保存编辑、创建或导入白板。",
+        "en": "Save edits, create or import a board."
+      },
+      "from": [
+        "panel",
+        "side"
+      ],
+      "uses": [
+        "storage.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "scene": {
+            "type": "string"
+          },
+          "upload": {
+            "type": "string"
+          },
+          "part": {
+            "type": "integer"
+          },
+          "chunk": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "delete_board",
+      "description": {
+        "zh": "确认后删除白板。",
+        "en": "Delete a confirmed board."
+      },
+      "from": [
+        "panel",
+        "side"
+      ],
+      "uses": [
+        "storage.write"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
