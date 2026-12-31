@@ -204,17 +204,17 @@ select:focus-visible {
   width: 100%;
   min-width: 0;
 }
-#items form {
+#items .new-document {
   display: grid;
   gap: 12px;
 }
-#items form button,
+#items .new-document button,
 #empty button {
   color: var(--paper);
   background: var(--ink);
   text-align: center;
 }
-#items form button {
+#items .new-document button {
   justify-self: end;
   padding-inline: 18px;
 }
@@ -614,20 +614,32 @@ select:focus-visible {
     id2("new").onclick = id2("create").onclick = async () => {
       if (!await flush()) return;
       popup(config.create(t));
-      const form = document.createElement("form"), input = document.createElement("input");
+      const fields = document.createElement("div"), input = document.createElement("input");
+      fields.className = "new-document";
       input.maxLength = 100;
       input.required = true;
       input.placeholder = t("名称", "Title");
       label(input, input.placeholder);
-      form.onsubmit = (event) => {
-        event.preventDefault();
+      const submit = () => {
+        if (!dialog.open || busy) return;
         const title = input.value.trim();
-        if (!title) return;
+        if (!title) {
+          input.value = "";
+          input.reportValidity();
+          return;
+        }
         dialog.close();
         create2(title, "# " + title + "\n\n", true);
       };
-      form.append(input, button(t("创建", "Create")));
-      items.append(form);
+      input.onkeydown = (event) => {
+        if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
+        event.preventDefault();
+        if (!event.repeat) submit();
+      };
+      const createButton = button(t("创建", "Create"), submit);
+      createButton.type = "button";
+      fields.append(input, createButton);
+      items.append(fields);
       input.focus();
     };
     id2("choose").onclick = async () => {

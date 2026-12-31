@@ -280,21 +280,34 @@ export function plugin(config) {
   id("new").onclick = id("create").onclick = async () => {
     if (!(await flush())) return;
     popup(config.create(t));
-    const form = document.createElement("form"),
+    const fields = document.createElement("div"),
       input = document.createElement("input");
+    fields.className = "new-document";
     input.maxLength = 100;
     input.required = true;
     input.placeholder = t("名称", "Title");
     label(input, input.placeholder);
-    form.onsubmit = (event) => {
-      event.preventDefault();
+    // The plugin sandbox blocks form submissions, including the submit event.
+    const submit = () => {
+      if (!dialog.open || busy) return;
       const title = input.value.trim();
-      if (!title) return;
+      if (!title) {
+        input.value = "";
+        input.reportValidity();
+        return;
+      }
       dialog.close();
       create(title, "# " + title + "\n\n", true);
     };
-    form.append(input, button(t("创建", "Create")));
-    items.append(form);
+    input.onkeydown = (event) => {
+      if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      if (!event.repeat) submit();
+    };
+    const createButton = button(t("创建", "Create"), submit);
+    createButton.type = "button";
+    fields.append(input, createButton);
+    items.append(fields);
     input.focus();
   };
   id("choose").onclick = async () => {

@@ -1,0 +1,4 @@
+{
+  "zh": "修复连续编辑时可能出现的「未能保存」。",
+  "en": "Fixed an issue that could show “Not saved” during continuous editing."
+}

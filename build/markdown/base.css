@@ -203,17 +203,17 @@ select:focus-visible {
   width: 100%;
   min-width: 0;
 }
-#items form {
+#items .new-document {
   display: grid;
   gap: 12px;
 }
-#items form button,
+#items .new-document button,
 #empty button {
   color: var(--paper);
   background: var(--ink);
   text-align: center;
 }
-#items form button {
+#items .new-document button {
   justify-self: end;
   padding-inline: 18px;
 }
