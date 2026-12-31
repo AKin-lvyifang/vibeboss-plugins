@@ -1,6 +1,7 @@
-// VibeBoss 0.1.117 retires the full-page mount on every storage update.
+// VibeBoss 0.1.117 retires mounts subscribed to storage on every storage update.
 // Subsequent writes share the existing save queue and read the latest draft when released.
-export function saveOnRefresh(isFullPage) {
+export function saveOnRefresh() {
+  let watchesStorage;
   let generation = 0;
   let lastWrite = -1;
   let resume;
@@ -16,12 +17,14 @@ export function saveOnRefresh(isFullPage) {
     });
   }
   return {
-    refreshed() {
+    refreshed(surface, startsWithList) {
+      // A panel opened from a chat card gets one document and no revision updates.
+      watchesStorage ??= surface === "side" || (surface === "panel" && startsWithList);
       generation++;
       resume?.();
     },
     async save(writeLatest) {
-      if (!isFullPage()) return writeLatest();
+      if (!watchesStorage) return writeLatest();
       const deadline = performance.now() + 10000;
       if (lastWrite === generation) await wait(10000);
       lastWrite = -1;

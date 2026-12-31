@@ -23751,7 +23751,8 @@ video::-webkit-media-controls {
   });
 
   // ../save-refresh.js
-  function saveOnRefresh(isFullPage) {
+  function saveOnRefresh() {
+    let watchesStorage;
     let generation = 0;
     let lastWrite = -1;
     let resume;
@@ -23767,12 +23768,13 @@ video::-webkit-media-controls {
       });
     }
     return {
-      refreshed() {
+      refreshed(surface, startsWithList) {
+        watchesStorage ??= surface === "side" || surface === "panel" && startsWithList;
         generation++;
         resume?.();
       },
       async save(writeLatest) {
-        if (!isFullPage()) return writeLatest();
+        if (!watchesStorage) return writeLatest();
         const deadline = performance.now() + 1e4;
         if (lastWrite === generation) await wait(1e4);
         lastWrite = -1;
@@ -23799,7 +23801,7 @@ video::-webkit-media-controls {
     const state = { locale: "zh", theme: "light", surface: "side" };
     const t4 = (zh, en2) => state.locale.startsWith("zh") ? zh : en2;
     const pending = /* @__PURE__ */ new Map();
-    const saves = saveOnRefresh(() => state.surface === "side");
+    const saves = saveOnRefresh();
     const post = (data) => parent.postMessage({ jsonrpc: "2.0", ...data }, "*");
     let seq = 0;
     function request(method, params) {
@@ -23937,7 +23939,7 @@ video::-webkit-media-controls {
     }
     async function receive(data) {
       if (!data) return;
-      saves.refreshed();
+      saves.refreshed(state.surface, Array.isArray(data.documents));
       if (state.surface === "chat") {
         show(data.doc, data.source);
         return;

@@ -7,7 +7,7 @@ export function plugin(config) {
   const state = { locale: "zh", theme: "light", surface: "side" };
   const t = (zh, en) => (state.locale.startsWith("zh") ? zh : en);
   const pending = new Map();
-  const saves = saveOnRefresh(() => state.surface === "side");
+  const saves = saveOnRefresh();
   const post = (data) => parent.postMessage({ jsonrpc: "2.0", ...data }, "*");
   let seq = 0;
   function request(method, params) {
@@ -174,7 +174,7 @@ export function plugin(config) {
   }
   async function receive(data) {
     if (!data) return;
-    saves.refreshed();
+    saves.refreshed(state.surface, Array.isArray(data.documents));
     if (state.surface === "chat") {
       show(data.doc, data.source);
       return;
