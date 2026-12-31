@@ -1,4 +1,4 @@
 {
-  "zh": "修复新建白板后仍可能在旧图上编辑的问题。新白板打开后即可绘制。",
-  "en": "Fixed an issue where edits could land on the previous board after creating a new one. Drawing is enabled once the new board opens."
+  "zh": "断网时保留正在编辑的内容，连接恢复后自动保存。此功能需要 VibeBoss 0.1.119 或更高版本。",
+  "en": "Your edits stay on screen while offline and save automatically when you reconnect. This requires VibeBoss 0.1.119 or later."
 }

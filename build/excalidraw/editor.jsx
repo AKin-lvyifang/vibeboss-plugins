@@ -1,4 +1,3 @@
-import { saveOnRefresh } from "../save-refresh.js";
 import { diffScene, revisions, saveScene } from "./transport.js";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -159,9 +158,8 @@ const options = {
   },
   tools: { image: false },
 };
-window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
+window.createWhiteboard = ({ app, call, request, tr, saves, getContext }) => {
   const root = createRoot(app);
-  const saves = saveOnRefresh();
   let projects = [],
     boards = [],
     projectId,
@@ -258,6 +256,7 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
   function choose(next) {
     clearTimeout(timer);
     opening = null;
+    saves.forget();
     board = next?.board;
     scene = next?.scene;
     baseline = revisions(scene?.elements || []);
@@ -368,13 +367,20 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
         const sent = signature,
           current = revisions(snap.elements),
           delta = diffScene(snap, baseline);
-        const data = await saveScene(call, target, delta);
-        if (data.board?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
-        baseline = current;
-        board = data.board;
-        boards = [{ ...board, projectId }, ...boards.filter((b) => b.id !== board.id)];
-        dirty = signature !== sent;
-        alert = null;
+        await saves.update({
+          target,
+          read: (key) => call("open_board", key),
+          write: () => saveScene(call, target, delta),
+          matches: (data) => JSON.stringify(diffScene(data.scene, baseline)) === JSON.stringify(delta),
+          accept(data) {
+            if (data.board?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
+            baseline = current;
+            board = data.board;
+            boards = [{ ...board, projectId }, ...boards.filter((b) => b.id !== board.id)];
+            dirty = signature !== sent;
+            alert = null;
+          },
+        });
       })
       .catch((e) => {
         blocked = true;
@@ -931,6 +937,12 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
     receive(data) {
       saves.refreshed(getContext().surface, Array.isArray(data.boards));
       return receive(data).catch((e) => notice(e.message));
+    },
+    async resume() {
+      if (dirty && blocked && alert === "save") {
+        blocked = false;
+        await flush();
+      }
     },
     context: render,
   };

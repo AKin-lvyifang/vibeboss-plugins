@@ -1,4 +1,4 @@
 {
-  "zh": "更新了安装包的打包方式，保留原始表情字符。幻灯片的编辑和放映方式不变。",
-  "en": "Updated how the plugin is packaged to preserve emoji. Editing and presenting slides work as before."
+  "zh": "断网时保留正在编辑的内容，连接恢复后自动保存。此功能需要 VibeBoss 0.1.119 或更高版本。",
+  "en": "Your edits stay on screen while offline and save automatically when you reconnect. This requires VibeBoss 0.1.119 or later."
 }

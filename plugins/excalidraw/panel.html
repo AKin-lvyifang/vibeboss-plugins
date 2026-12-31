@@ -237514,75 +237514,6 @@ or paste into an existing text editor`, unableToEmbed: "Embedding this url is cu
     }
   });
 
-  // ../save-refresh.js
-  var MAX_WAIT = 1e4;
-  function saveOnRefresh() {
-    let watchesStorage;
-    let generation = 0;
-    let lastWrite = -1;
-    const waiting = /* @__PURE__ */ new Set();
-    function wait(ms2) {
-      return new Promise((resolve) => {
-        const timer = setTimeout(() => finish(false), ms2);
-        function finish(refreshed) {
-          clearTimeout(timer);
-          waiting.delete(finish);
-          resolve(refreshed);
-        }
-        waiting.add(finish);
-      });
-    }
-    async function run(kind, operation, reconnecting) {
-      const read = kind === "read";
-      const deadline = performance.now() + MAX_WAIT;
-      if (!read) {
-        if (!watchesStorage) return operation();
-        if (lastWrite === generation) await wait(MAX_WAIT);
-        lastWrite = -1;
-      }
-      for (; ; ) {
-        const started = generation;
-        let timer;
-        try {
-          if (read) {
-            const remaining = deadline - performance.now();
-            if (remaining <= 0) throw Error("timeout");
-            return await Promise.race([
-              operation(),
-              new Promise((_8, reject2) => {
-                timer = setTimeout(() => reject2(Error("timeout")), remaining);
-              })
-            ]);
-          }
-          const result = await operation();
-          lastWrite = started;
-          return result;
-        } catch (error) {
-          if (kind === "create" || error.message !== "denied" && !(read && error.message === "stopped"))
-            throw error;
-          const remaining = deadline - performance.now();
-          if (remaining <= 0) throw error;
-          if (started === generation) {
-            reconnecting?.();
-            if (!await wait(remaining)) throw error;
-          }
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-    }
-    return {
-      refreshed(surface, startsWithList) {
-        generation++;
-        watchesStorage ??= surface === "side" || surface === "panel" && startsWithList;
-        for (const finish of waiting) finish(true);
-      },
-      save: (writeLatest) => run("save", writeLatest),
-      create: (writeOnce) => run("create", writeOnce),
-      read: (readTarget, reconnecting) => run("read", readTarget, reconnecting)
-    };
-  }
-
   // transport.js
   function diffScene(scene, baseline) {
     return {
@@ -266207,9 +266138,8 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
     },
     tools: { image: false }
   };
-  window.createWhiteboard = ({ app, call, request, tr: tr3, getContext }) => {
+  window.createWhiteboard = ({ app, call, request, tr: tr3, saves, getContext }) => {
     const root = (0, import_client.createRoot)(app);
-    const saves = saveOnRefresh();
     let projects = [], boards = [], projectId, board, scene, api, received = false, serial = 0, signature;
     let baseline = /* @__PURE__ */ new Map(), secondary;
     let dirty = false, saving, blocked = false, busy = false, opening, timer, toastTimer, alert, dialog, version = 0, pointer = false;
@@ -266287,6 +266217,7 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
     function choose(next) {
       clearTimeout(timer);
       opening = null;
+      saves.forget();
       board = next?.board;
       scene = next?.scene;
       baseline = revisions(scene?.elements || []);
@@ -266383,13 +266314,20 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
         if (snap.elements.some((e16) => !allowed(e16))) throw Error("unsupported");
         if (bytes(JSON.stringify(snap)) > MAX) throw Error("resource_limit");
         const sent = signature, current = revisions(snap.elements), delta = diffScene(snap, baseline);
-        const data = await saveScene(call, target, delta);
-        if (data.board?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
-        baseline = current;
-        board = data.board;
-        boards = [{ ...board, projectId }, ...boards.filter((b8) => b8.id !== board.id)];
-        dirty = signature !== sent;
-        alert = null;
+        await saves.update({
+          target,
+          read: (key) => call("open_board", key),
+          write: () => saveScene(call, target, delta),
+          matches: (data) => JSON.stringify(diffScene(data.scene, baseline)) === JSON.stringify(delta),
+          accept(data) {
+            if (data.board?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
+            baseline = current;
+            board = data.board;
+            boards = [{ ...board, projectId }, ...boards.filter((b8) => b8.id !== board.id)];
+            dirty = signature !== sent;
+            alert = null;
+          }
+        });
       }).catch((e16) => {
         blocked = true;
         notice(
@@ -266807,6 +266745,12 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
         saves.refreshed(getContext().surface, Array.isArray(data.boards));
         return receive(data).catch((e16) => notice(e16.message));
       },
+      async resume() {
+        if (dirty && blocked && alert === "save") {
+          blocked = false;
+          await flush();
+        }
+      },
       context: render
     };
   };
@@ -266816,6 +266760,152 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
 </script>
 <script>
 (() => {
+  // ../save-refresh.js
+  var MAX_WAIT = 1e4;
+  function saveOnRefresh() {
+    let watchesStorage;
+    let generation = 0;
+    let lastWrite = -1;
+    const waiting = /* @__PURE__ */ new Set();
+    const timers = /* @__PURE__ */ new Set();
+    let online, wake, offlineAt, paused = 0, uncertain;
+    const now = () => (offlineAt ?? performance.now()) - paused;
+    function timeout(fn, ms) {
+      const expires = now() + ms;
+      let handle;
+      const resume = () => {
+        clearTimeout(handle);
+        if (offlineAt === void 0)
+          handle = setTimeout(() => {
+            timers.delete(resume);
+            fn();
+          }, expires - now());
+      };
+      timers.add(resume);
+      resume();
+      return () => {
+        timers.delete(resume);
+        clearTimeout(handle);
+      };
+    }
+    function connection(method) {
+      if (method === "ui/notifications/vibeboss-disconnected" && offlineAt === void 0) {
+        offlineAt = performance.now();
+        online = new Promise((resolve) => {
+          wake = resolve;
+        });
+      } else if (method === "ui/notifications/vibeboss-reconnected" && offlineAt !== void 0) {
+        paused += performance.now() - offlineAt;
+        offlineAt = void 0;
+        wake();
+        online = wake = void 0;
+      } else return false;
+      for (const resume of timers) resume();
+      return true;
+    }
+    async function update({ target, read, write, matches, accept }) {
+      const { id, projectId, expectedRevision } = target;
+      if (uncertain) {
+        const previous = uncertain;
+        if (previous.id === id && previous.projectId === projectId && previous.expectedRevision === expectedRevision) {
+          const data2 = await read({ id, projectId });
+          const item = data2.doc ?? data2.board;
+          if (data2.missing) throw Error("conflict");
+          if (item?.id !== id || data2.projectId !== projectId || !Number.isInteger(item.revision))
+            throw Error("read");
+          if (item.revision !== expectedRevision) {
+            if (item.revision < expectedRevision || !previous.matches(data2)) throw Error("conflict");
+            uncertain = void 0;
+            return previous.accept(data2);
+          }
+        }
+        uncertain = void 0;
+      }
+      uncertain = { ...target, matches, accept };
+      const data = await write();
+      accept(data);
+      uncertain = void 0;
+    }
+    async function save(operation) {
+      return run("save", async () => {
+        for (; ; ) {
+          try {
+            return await operation();
+          } catch (error) {
+            if (!online || !uncertain) throw error;
+            await online;
+          }
+        }
+      });
+    }
+    function wait(ms) {
+      return new Promise((resolve) => {
+        const cancel = timeout(() => finish(false), ms);
+        function finish(refreshed) {
+          cancel();
+          waiting.delete(finish);
+          resolve(refreshed);
+        }
+        waiting.add(finish);
+      });
+    }
+    async function run(kind, operation, reconnecting) {
+      const read = kind === "read";
+      const deadline = now() + MAX_WAIT;
+      if (!read) {
+        if (!watchesStorage) return operation();
+        if (lastWrite === generation) await wait(MAX_WAIT);
+        lastWrite = -1;
+      }
+      for (; ; ) {
+        const started = generation;
+        let cancel;
+        try {
+          if (read) {
+            const remaining = deadline - now();
+            if (remaining <= 0) throw Error("timeout");
+            return await Promise.race([
+              operation(),
+              new Promise((_, reject) => {
+                cancel = timeout(() => reject(Error("timeout")), remaining);
+              })
+            ]);
+          }
+          const result = await operation();
+          lastWrite = started;
+          return result;
+        } catch (error) {
+          if (kind === "create" || error.message !== "denied" && !(read && error.message === "stopped"))
+            throw error;
+          const remaining = deadline - now();
+          if (remaining <= 0) throw error;
+          if (started === generation) {
+            reconnecting?.();
+            if (!await wait(remaining)) throw error;
+          }
+        } finally {
+          cancel?.();
+        }
+      }
+    }
+    return {
+      connection,
+      timeout,
+      update,
+      forget() {
+        uncertain = void 0;
+      },
+      refreshed(surface, startsWithList) {
+        generation++;
+        watchesStorage ??= surface === "side" || surface === "panel" && startsWithList;
+        for (const finish of waiting) finish(true);
+      },
+      save,
+      create: (writeOnce) => run("create", writeOnce),
+      read: (readTarget, reconnecting) => run("read", readTarget, reconnecting)
+    };
+  }
+
   // node_modules/hachure-fill/bin/hachure.js
   function rotatePoints(points, center, degrees) {
     if (points && points.length) {
@@ -268984,15 +269074,16 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
   var editor;
   var seq = 0;
   var pending = /* @__PURE__ */ new Map();
+  var saves = saveOnRefresh();
   var send = (payload) => parent.postMessage({ jsonrpc: "2.0", ...payload }, "*");
   function request(method, params) {
     return new Promise((resolve, reject) => {
       const id = ++seq;
-      const timer = setTimeout(() => {
+      const cancel = saves.timeout(() => {
         pending.delete(id);
         reject(Error("timeout"));
       }, 3e4);
-      pending.set(id, { resolve, reject, timer });
+      pending.set(id, { resolve, reject, cancel });
       send({ id, method, params });
     });
   }
@@ -269014,6 +269105,11 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
   window.addEventListener("message", (event) => {
     if (event.source !== parent || event.data?.jsonrpc !== "2.0") return;
     const { id, method, result, error, params } = event.data;
+    if (saves.connection(method)) {
+      if (method === "ui/notifications/vibeboss-reconnected") void editor?.resume();
+      else if (document.activeElement?.matches("textarea.excalidraw-wysiwyg")) document.activeElement.blur();
+      return;
+    }
     if (method === "ui/resource-teardown") return send({ id, result: {} });
     if (method === "ui/notifications/host-context-changed") return setup(params);
     if (method === "ui/notifications/tool-result" && params.structuredContent) {
@@ -269022,9 +269118,9 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
       } else editor?.receive(params.structuredContent);
     }
     if (pending.has(id)) {
-      const { resolve, reject, timer } = pending.get(id);
+      const { resolve, reject, cancel } = pending.get(id);
       pending.delete(id);
-      clearTimeout(timer);
+      cancel();
       if (error || result?.isError) reject(Error(error?.message || "refused"));
       else resolve(result);
     }
@@ -269143,7 +269239,7 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
     window.addEventListener("resize", fit);
   }
   request("ui/initialize", {
-    appInfo: { name: "Excalidraw Whiteboard", version: "1.0.2" },
+    appInfo: { name: "Excalidraw Whiteboard", version: "1.0.3" },
     appCapabilities: {},
     protocolVersion: "2026-01-26"
   }).then(({ hostContext }) => {
@@ -269166,7 +269262,7 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
       }
       window.EXCALIDRAW_EXPORT_SOURCE = "VibeBoss";
       startEditor();
-      editor = window.createWhiteboard({ app, call, request, tr, getContext: () => context });
+      editor = window.createWhiteboard({ app, call, request, tr, saves, getContext: () => context });
     }
     send({ method: "ui/notifications/initialized", params: {} });
   }).catch((error) => {
