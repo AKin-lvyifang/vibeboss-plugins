@@ -465,7 +465,7 @@ export function plugin(config) {
     else resolve(result);
   });
   request("ui/initialize", {
-    appInfo: { name: config.name, version: "1.0.1" },
+    appInfo: { name: config.name, version: process.env.PLUGIN_VERSION },
     appCapabilities: {},
     protocolVersion: "2026-01-26",
   })

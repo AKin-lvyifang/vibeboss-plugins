@@ -75,7 +75,10 @@ export async function bundle(build, settings, options = {}) {
     metafile: true,
     treeShaking: true,
     legalComments: "inline",
-    define: { "process.env.NODE_ENV": '"production"' },
+    define: {
+      "process.env.NODE_ENV": '"production"',
+      "process.env.PLUGIN_VERSION": JSON.stringify(manifest.version),
+    },
     ...options,
   });
   const seen = new Set(),
