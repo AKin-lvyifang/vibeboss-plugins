@@ -40,6 +40,10 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Validate highlights from the proposed commit
+        working-directory: builder
+        run: |
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" COMMUNITY_PHASE=highlights-check COMMUNITY_SOURCE="$GITHUB_WORKSPACE/content" node .github/scripts/vibeboss-community.cjs
       - name: Verify and build without credentials
         working-directory: builder
         run: |

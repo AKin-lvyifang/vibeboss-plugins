@@ -1,8 +1,8 @@
 name: Update community catalogs
 on:
   schedule:
-    - cron: '17 0 * * *'
-    - cron: '17 1-23 * * *'
+    - cron: "17 0 * * *"
+    - cron: "17 1-23 * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,6 +12,7 @@ concurrency:
 env:
   COMMUNITY_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
   COMMUNITY_WORK: ${{ github.workspace }}/transfer
+  COMMUNITY_DAILY: ${{ github.event.schedule == '17 0 * * *' || github.event_name == 'workflow_dispatch' }}
 
 jobs:
   discover:
@@ -41,7 +42,7 @@ jobs:
         working-directory: builder
         env:
           COMMUNITY_PHASE: discover
-          COMMUNITY_DAILY: ${{ github.event.schedule == '17 0 * * *' || github.event_name == 'workflow_dispatch' }}
+          COMMUNITY_CONTENT_SHA: ${{ github.sha }}
           COMMUNITY_PUBLIC_KEY: ${{ vars.COMMUNITY_PUBLIC_KEY }}
           INITIAL_PUBLICATION: ${{ vars.INITIAL_PUBLICATION }}
           GH_TOKEN: ${{ github.token }}
@@ -142,7 +143,7 @@ jobs:
         with:
           name: checked-objects
           path: transfer/checked
-      - name: Recheck identities, sign and replace the two community indexes
+      - name: Publish both community indexes, then daily highlights
         working-directory: builder
         env:
           COMMUNITY_PHASE: publish

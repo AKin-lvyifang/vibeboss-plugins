@@ -1,0 +1,413 @@
+{
+  "format": 1,
+  "items": {
+    "skill:Fdesign": {
+      "reason": {
+        "zh": "适合没有专职设计师的产品经理和独立开发者。先挑风格，再看可点击的原型，确认后才写正式界面，减少返工。",
+        "en": "For product managers and solo developers without a dedicated designer. Pick a style, review a clickable prototype, and build the interface only once you approve it."
+      }
+    },
+    "skill:human-doc-writing": {
+      "reason": {
+        "zh": "适合经常写中文文章、PRD、教程和复盘的人。动笔前先确认读者和框架，写完去掉 AI 腔，并会从修改反馈中记录写作偏好。",
+        "en": "For people who write Chinese articles, PRDs, tutorials, and retrospectives. It confirms the audience and structure first, removes AI-sounding phrasing, and learns writing preferences from feedback."
+      }
+    },
+    "skill:video-director": {
+      "reason": {
+        "zh": "适合制作宣传片、产品片、教程和口播视频。每一步都写明产出和确认点，避免做到最后才发现方向不对。剪辑录屏和口播需要丝滑录屏 DogSC，仅支持 macOS。",
+        "en": "For making promos, product videos, tutorials, and talking-head videos. Every step has a defined output and a checkpoint, so problems surface early. Editing recordings and talking-head footage requires DogSC on macOS."
+      }
+    },
+    "skill:video-script": {
+      "reason": {
+        "zh": "适合有选题、不知道怎么写成稿子的创作者。可从主线、结构写到逐字口播，也能指出现有稿子的问题。",
+        "en": "For creators who have an idea but not the words. It covers the storyline, structure, and full voice-over, and can point out problems in an existing script."
+      }
+    },
+    "skill:video-breakdown": {
+      "reason": {
+        "zh": "适合想学习爆款结构的短视频创作者。给出链接或视频文件，即可得到逐镜头脚本和可套用的公式。链接打不开时需自行提供视频。",
+        "en": "For short-video creators studying what works. Provide a link or file to get a shot-by-shot script and a reusable formula. If the link cannot be read, supply the video yourself."
+      }
+    },
+    "skill:video-captions": {
+      "reason": {
+        "zh": "适合给口播、访谈和录屏配字幕。除了校对文字，还能放大重点词、加荧光笔效果。剪辑需要丝滑录屏 DogSC，仅支持 macOS。",
+        "en": "For captioning talking-head videos, interviews, and screen recordings. It proofreads the text and can enlarge or highlight key words. Editing requires DogSC on macOS."
+      }
+    },
+    "skill:video-translate": {
+      "reason": {
+        "zh": "适合把视频做成其他语言版本，发到海外平台。可以只加译文字幕，也可以换成译文配音，并处理原片已有的字幕。剪辑需要丝滑录屏 DogSC，仅支持 macOS。",
+        "en": "For publishing videos in other languages. Add translated subtitles or dubbing, and handle captions already in the original. Editing requires DogSC on macOS."
+      }
+    },
+    "skill:docx": {
+      "reason": {
+        "zh": "适合经常写方案和报告的人。可以把初稿整理成 Word 文档，排好目录、页码和表格。交付前建议用 Word 打开，检查是否出现修复提示。",
+        "en": "For people who often write proposals and reports. Turn a draft into a Word document with a table of contents, page numbers, and tables. Open it in Word before delivery to check for a repair prompt."
+      }
+    },
+    "skill:pdf": {
+      "reason": {
+        "zh": "适合经常处理合同、表单和扫描件的人。合并、拆分、加水印、填表和提取表格都可以交给它。填写表单需要 Poppler，识别扫描件需要 Tesseract。",
+        "en": "For people who handle contracts, forms, and scans. Ask it to merge, split, watermark, fill in forms, or extract tables. Filling in forms requires Poppler, and reading scans requires Tesseract."
+      }
+    },
+    "skill:pptx": {
+      "reason": {
+        "zh": "适合需要快速做汇报的人。可以从零生成 PPT，也能修改已有文件，或提取其中的文字用于邮件和总结。",
+        "en": "For people who need a deck quickly. Create one from scratch, edit an existing file, or extract its text for an email or summary."
+      }
+    },
+    "skill:xlsx": {
+      "reason": {
+        "zh": "适合经常整理数据的运营和产品。可以清洗杂乱表格、补公式、画图表，直接修改已有的 Excel 或 CSV。计算公式需要 LibreOffice。",
+        "en": "For operations and product teams who work with data. Clean up messy tables, add formulas and charts, and edit existing Excel or CSV files. Calculating formulas requires LibreOffice."
+      }
+    },
+    "skill:internal-comms": {
+      "reason": {
+        "zh": "适合要写周报、项目进展和内部公告的人。按常用的公司文稿格式组织内容，也能写常见问答和事故通报。",
+        "en": "For people who write status reports, project updates, and announcements. It follows common company formats and also covers FAQs and incident reports."
+      }
+    },
+    "skill:frontend-design": {
+      "reason": {
+        "zh": "适合没有设计师、又不想让页面像模板的产品经理和开发者。可用于产品首页、活动页和旧页面改版。有网友反馈它偏爱全大写的等宽小标题，不需要时请在要求里写明。",
+        "en": "For product managers and developers without a designer who want pages that do not look templated. Use it for home pages, campaign pages, and redesigns. Some users note it favors all-caps monospace captions, so say so if you do not want them."
+      }
+    },
+    "skill:canvas-design": {
+      "reason": {
+        "zh": "适合需要海报、封面或装饰画的人。先定设计理念再出图，成品为 PNG 或 PDF。只做静态画面，强调原创，不照搬已有艺术家的作品。",
+        "en": "For posters, covers, and decorative art. It settles on a design philosophy first, then produces a PNG or PDF. Static work only, with original designs rather than copies of existing artists' work."
+      }
+    },
+    "skill:theme-factory": {
+      "reason": {
+        "zh": "适合内容已经写好、只差统一外观的文档、幻灯片和网页。内置 10 套配色与字体，也可以现场生成新主题。",
+        "en": "For documents, slides, and pages that are written but need a consistent look. It includes 10 color and font themes and can generate new ones."
+      }
+    },
+    "skill:algorithmic-art": {
+      "reason": {
+        "zh": "适合想用代码做背景图或视觉实验的人。可生成流动线条、粒子等画面，调整参数即可换一种效果。",
+        "en": "For backgrounds and visual experiments made with code. Generate flow fields, particle systems, and more, then adjust parameters to explore variations."
+      }
+    },
+    "skill:slack-gif-creator": {
+      "reason": {
+        "zh": "适合用 Slack 沟通的团队制作表情和动图。内置 Slack 的动图规格，并会检查成品是否符合要求。",
+        "en": "For teams on Slack who want custom emoji and GIFs. It includes Slack's limits and checks that the result meets them."
+      }
+    },
+    "skill:webapp-testing": {
+      "reason": {
+        "zh": "适合正在本地开发网页的人。让智能体打开页面、点击操作、截图并读取浏览器日志，省去反复手动检查。需要 Playwright。",
+        "en": "For people building web apps locally. The agent opens pages, clicks through them, takes screenshots, and reads browser logs. Requires Playwright."
+      }
+    },
+    "skill:mcp-builder": {
+      "reason": {
+        "zh": "适合想让智能体接入自家系统或第三方接口的开发者。从工具设计到评测都有指引，支持 Python 和 TypeScript。运行评测需要 Anthropic API Key，按用量收费。",
+        "en": "For developers connecting agents to their own systems or third-party APIs. It guides you from tool design to evaluation, in Python or TypeScript. Running evaluations requires an Anthropic API key and is billed by usage."
+      }
+    },
+    "skill:skill-creator": {
+      "reason": {
+        "zh": "适合想把常用做法固定下来的人。可以新建技能、修改旧技能，并测试它是否在该触发时触发。触发优化只能在 Claude 会话中进行，会消耗 Claude 额度。",
+        "en": "For people who want to turn a routine into a reusable skill. Create or improve skills and test whether they trigger when they should. Trigger optimization works only in Claude sessions and uses your Claude quota."
+      }
+    },
+    "skill:web-artifacts-builder": {
+      "reason": {
+        "zh": "适合做带多个页面和交互状态的网页工具。基于 React 和 shadcn/ui。只需要一个简单页面时，不必用它。",
+        "en": "For web tools with several views and interactive state, built on React and shadcn/ui. Skip it if all you need is one simple page."
+      }
+    },
+    "skill:defuddle": {
+      "reason": {
+        "zh": "适合收集资料、做读书笔记的人。去掉网页里的广告和导航，只留正文，保存为干净的 Markdown。",
+        "en": "For collecting research and reading notes. It strips clutter from web pages and keeps the main text as clean Markdown."
+      }
+    },
+    "skill:json-canvas": {
+      "reason": {
+        "zh": "适合用 Obsidian 梳理思路的人。让智能体直接生成可编辑的画布，用来画思维导图、流程图和关系图。",
+        "en": "For people who think visually in Obsidian. The agent creates an editable canvas for mind maps, flowcharts, and relationship diagrams."
+      }
+    },
+    "skill:knap": {
+      "reason": {
+        "zh": "适合手里有一批表格数据、想变成一篇篇笔记的人。写好一个模板，就能把 JSON 或 CSV 批量生成 Markdown。",
+        "en": "For turning a set of records into individual notes. Write one template, then generate Markdown files from JSON or CSV in bulk."
+      }
+    },
+    "skill:obsidian-bases": {
+      "reason": {
+        "zh": "适合用 Obsidian 管理书单、项目或客户的人。把笔记做成可筛选、可计算的表格和卡片。看板视图需要 Obsidian 1.14 或更高版本。",
+        "en": "For managing reading lists, projects, or clients in Obsidian. Turn notes into tables and cards with filters and formulas. Board views require Obsidian 1.14 or later."
+      }
+    },
+    "skill:obsidian-cli": {
+      "reason": {
+        "zh": "适合想让智能体直接查找、新建和整理笔记的 Obsidian 用户，也适合插件和主题开发者调试。需先开启 Obsidian 的命令行功能。",
+        "en": "For Obsidian users who want an agent to find, create, and organize notes, and for plugin and theme developers. Turn on the Obsidian CLI first."
+      }
+    },
+    "skill:obsidian-headless": {
+      "reason": {
+        "zh": "适合想在服务器上同步或发布笔记的 Obsidian 用户，不用打开桌面应用。需要已订阅 Obsidian Sync 或 Publish。",
+        "en": "For syncing or publishing Obsidian notes from a server without the desktop app. Requires an Obsidian Sync or Publish subscription."
+      }
+    },
+    "skill:obsidian-markdown": {
+      "reason": {
+        "zh": "适合让智能体代写 Obsidian 笔记的人。双链、标注框、属性和嵌入都按 Obsidian 的语法写，减少格式错误。",
+        "en": "For people who have agents write their Obsidian notes. Wikilinks, callouts, properties, and embeds follow Obsidian's own syntax."
+      }
+    },
+    "skill:vercel-react-best-practices": {
+      "reason": {
+        "zh": "适合用 React 或 Next.js 开发、感觉页面变慢的团队。写代码和审代码时，按 Vercel 工程团队整理的规则检查性能。",
+        "en": "For React and Next.js teams whose pages feel slow. It applies performance guidelines from Vercel Engineering while writing and reviewing code."
+      }
+    },
+    "skill:vercel-react-native-skills": {
+      "reason": {
+        "zh": "适合用 React Native 或 Expo 做手机应用的开发者。重点解决列表卡顿、动画不流畅和原生模块接入问题。",
+        "en": "For developers building mobile apps with React Native or Expo. It focuses on list performance, animations, and native modules."
+      }
+    },
+    "skill:vercel-react-view-transitions": {
+      "reason": {
+        "zh": "适合想让页面切换更自然的 React 开发者。例如点开商品图时，从列表平滑放大到详情页。",
+        "en": "For React developers who want smoother navigation, such as a product image that expands from a list into its detail page."
+      }
+    },
+    "skill:vercel-composition-patterns": {
+      "reason": {
+        "zh": "适合维护组件库的 React 开发者。组件的开关参数越加越多时，用它重新梳理结构。包含 React 19 的变化。",
+        "en": "For React developers who maintain component libraries. Use it to restructure components that have accumulated too many boolean props. Covers React 19 changes."
+      }
+    },
+    "skill:lark": {
+      "reason": {
+        "zh": "适合日常用飞书办公的团队。让智能体直接处理飞书里的消息、文档、日历和多维表格，不用来回复制粘贴。首次使用需安装命令行工具并登录授权。",
+        "en": "For teams that work in Feishu or Lark. Let agents work directly with messages, docs, calendars, and Base tables instead of copying and pasting. Install the Feishu CLI, sign in, and grant access first."
+      }
+    },
+    "skill:meeting-minutes": {
+      "reason": {
+        "zh": "适合会后要发纪要的人。把讨论整理成决定、待办、负责人和截止时间，方便跟进。",
+        "en": "For people who send notes after meetings. It turns discussion into decisions and action items with owners and due dates."
+      }
+    },
+    "skill:review-resume": {
+      "reason": {
+        "zh": "适合正在找工作的产品经理。按 10 条要点检查简历，并针对目标岗位调整关键词和成果写法。其他岗位参考价值有限。",
+        "en": "For product managers looking for a job. It checks a resume against 10 practices and tailors keywords and achievements to the role. Less useful for other professions."
+      }
+    },
+    "skill:leader": {
+      "reason": {
+        "zh": "适合想把一件事整个交给智能体的人。一句话的想法，会被写成目标明确、智能体能独立完成的任务书，也可以拆成几份，供多个智能体并行。",
+        "en": "For people who want to hand a whole job to an agent. It turns a one-line idea into a clear brief the agent can finish on its own, or into several briefs for agents working in parallel."
+      }
+    },
+    "skill:release-notes": {
+      "reason": {
+        "zh": "适合要给用户写更新公告的产品和运营。把需求单、PRD 或改动记录，改写成用户看得懂的新功能、改进和修复。",
+        "en": "For product and operations teams announcing updates. It turns tickets, PRDs, or changelogs into new features, improvements, and fixes that users can understand."
+      }
+    },
+    "skill:draw-io-diagram-generator": {
+      "reason": {
+        "zh": "适合要画架构图、时序图和流程图的产品与开发。生成的是 draw.io 文件，之后可以自己继续拖动修改。",
+        "en": "For product managers and developers who need architecture, sequence, and flow diagrams. The output is a draw.io file you can keep editing by hand."
+      }
+    },
+    "skill:taste-copywriting": {
+      "reason": {
+        "zh": "适合写按钮、报错提示、表单说明和落地页文案的人。用日常语言准确说明，贴近读者的表达习惯。",
+        "en": "For buttons, error messages, forms, and landing pages. It keeps facts precise and uses ordinary language."
+      }
+    },
+    "skill:animation-vocabulary": {
+      "reason": {
+        "zh": "适合说得出感觉、叫不出名字的人。描述“弹一下再出现”，就能查到准确的动效名称，方便和设计、开发沟通。它只查名称，不制作动效。",
+        "en": "For people who can describe a motion effect but not name it. Describe what you see and get the exact term to use with designers and developers. It names effects and does not build them."
+      }
+    },
+    "skill:choreograph": {
+      "reason": {
+        "zh": "适合页面上有多个元素一起动、看着凌乱的情况。帮助确定谁先动、谁后动、谁不动，让动画成为一个整体。",
+        "en": "For screens where several elements animate at once and feel messy. It decides what moves first, what follows, and what stays still."
+      }
+    },
+    "skill:content-strategy": {
+      "reason": {
+        "zh": "适合不知道下一篇写什么，或内容发了却没有客户的团队。帮助确定选题方向、优先级和发布计划。它只做规划，不代写正文。",
+        "en": "For teams unsure what to publish next, or whose content brings no customers. It sets topics, priorities, and a calendar. It plans content rather than writing it."
+      }
+    },
+    "skill:ad-creative": {
+      "reason": {
+        "zh": "适合在 Google、Meta、LinkedIn、TikTok 投放广告的人。可批量写标题和正文，也能帮助判断哪条该继续、哪条该停。",
+        "en": "For people running ads on Google, Meta, LinkedIn, or TikTok. Write headline and copy variations, and decide which ads to keep or stop."
+      }
+    },
+    "skill:launch": {
+      "reason": {
+        "zh": "适合准备发布新产品或新功能的小团队。从内测、候补名单到 Product Hunt，都能列出清单，并帮助判断是否准备好。",
+        "en": "For small teams launching a product or feature. It covers beta access, waitlists, Product Hunt, and checklists, and helps judge whether you are ready."
+      }
+    },
+    "skill:churn-prevention": {
+      "reason": {
+        "zh": "适合做订阅产品的团队。帮助分析用户为什么退订，设计取消流程、挽留方案，以及扣款失败后的挽回办法。",
+        "en": "For teams with subscription products. It helps you understand why customers cancel, and design cancellation flows, save offers, and failed-payment recovery."
+      }
+    },
+    "skill:create-prd": {
+      "reason": {
+        "zh": "适合要快速写出一份可评审 PRD 的产品经理。默认一到两页，讲清目标、用户、价值和方案，需要时可以写完整版。",
+        "en": "For product managers who need a PRD ready for review. It defaults to one or two pages covering goals, users, value, and solution, with a fuller version on request."
+      }
+    },
+    "skill:analyze-feature-requests": {
+      "reason": {
+        "zh": "适合收到一堆用户需求、不知道先做哪个的产品经理。按主题归类，再比较影响、投入和风险。",
+        "en": "For product managers facing a long list of requests. It groups them by theme, then compares impact, effort, and risk."
+      }
+    },
+    "skill:customer-journey-map": {
+      "reason": {
+        "zh": "适合想找出用户在哪一步不满意的产品和运营。按阶段列出接触点、情绪和痛点，并给出可改进的机会。",
+        "en": "For product and operations teams looking for friction. It maps stages, touchpoints, emotions, and pain points, and points out opportunities."
+      }
+    },
+    "skill:test-scenarios": {
+      "reason": {
+        "zh": "适合功能上线前要写验收用例的产品和测试。从用户故事出发，写清前置条件、操作步骤和预期结果。",
+        "en": "For product and QA teams preparing acceptance tests. Starting from user stories, it lists conditions, steps, and expected results."
+      }
+    },
+    "skill:onboarding": {
+      "reason": {
+        "zh": "适合注册的人不少、留下来的不多的产品。帮助设计第一次使用的流程，让新用户更快体会到价值。注册流程本身不在范围内。",
+        "en": "For products where many people sign up but few stay. It designs the first session so new users reach value sooner. The signup flow itself is out of scope."
+      }
+    },
+    "skill:baoyu-podcast-summary": {
+      "reason": {
+        "zh": "适合没时间听完整期播客和访谈的人。先给最值得记住的几点，再按发言人还原内容，不加评论。需提供文字稿或 YouTube 链接，不能直接处理音频。",
+        "en": "For people without time for a full podcast or interview. It leads with key takeaways, then retells what each speaker said without adding opinions. Provide a transcript or YouTube link, not an audio file."
+      }
+    },
+    "skill:baoyu-xhs-images": {
+      "reason": {
+        "zh": "适合做小红书和微信图文的创作者。一段内容可拆成 1 到 10 张卡通风格的图卡，有 12 种视觉风格可选。",
+        "en": "For creators posting on Xiaohongshu and WeChat. It splits content into 1 to 10 cartoon-style cards, with 12 visual styles to choose from."
+      }
+    },
+    "skill:baoyu-cover-image": {
+      "reason": {
+        "zh": "适合经常发文章、缺封面图的作者。可从 11 套配色和 7 种画法里搭配，支持 2.35:1、16:9 和方图。",
+        "en": "For writers who need article covers. Combine 11 color palettes with 7 rendering styles in 2.35:1, 16:9, or square format."
+      }
+    },
+    "skill:baoyu-infographic": {
+      "reason": {
+        "zh": "适合把一篇长内容浓缩成一张图。它会先分析内容，再推荐版式和风格，共有 21 种版式、22 种风格。",
+        "en": "For condensing long content into one image. It analyzes the content, then recommends from 21 layouts and 22 visual styles."
+      }
+    },
+    "skill:incident-postmortem": {
+      "reason": {
+        "zh": "适合线上出故障后要写复盘的团队。按 Google SRE 的格式梳理经过、根因和改进项，对事不对人。",
+        "en": "For teams writing up an outage. It covers what happened, root causes, and follow-up actions in the Google SRE format, without assigning blame."
+      }
+    },
+    "skill:code-simplification": {
+      "reason": {
+        "zh": "适合功能能跑、但代码越来越难改的项目。在不改变功能的前提下，减少嵌套和多余的复杂度。",
+        "en": "For projects that work but are getting harder to change. It reduces nesting and unnecessary complexity without changing behavior."
+      }
+    },
+    "skill:supabase-postgres-best-practices": {
+      "reason": {
+        "zh": "适合用 Postgres 存数据的开发者，不限于 Supabase。建表、改字段、写权限规则之前先用它，减少日后返工。",
+        "en": "For developers using Postgres, on Supabase or anywhere else. Use it before creating tables, changing columns, or writing access policies."
+      }
+    },
+    "skill:expo-animation": {
+      "reason": {
+        "zh": "适合用 React Native 或 Expo 做应用动画的开发者。先判断该不该动、怎么动，再写代码，包括手势和触感反馈。",
+        "en": "For developers adding animation to React Native or Expo apps. It decides whether and how something should move before writing code, including gestures and haptics."
+      }
+    },
+    "skill:huggingface-gradio": {
+      "reason": {
+        "zh": "适合会一点 Python、想给模型或脚本配个操作页面的人。用 Gradio 做演示页，不用另外写前端。",
+        "en": "For people who know some Python and want an interface for a model or script. Build a demo page with Gradio, without separate front-end code."
+      }
+    },
+    "skill:interview-script": {
+      "reason": {
+        "zh": "适合要做用户访谈、又怕问成诱导式问题的产品经理。提纲围绕用户过去的真实行为，包含暖场、深挖和收尾。",
+        "en": "For product managers preparing user interviews who want to avoid leading questions. The script focuses on what people actually did, with warm-up, exploration, and wrap-up sections."
+      }
+    },
+    "skill:summarize-interview": {
+      "reason": {
+        "zh": "适合访谈做完、录音稿堆着没整理的人。按固定模板提炼用户目的、满意与不满，以及后续要做的事。",
+        "en": "For people with a backlog of interview transcripts. A fixed template captures user goals, satisfaction signals, and action items."
+      }
+    },
+    "skill:hv-analysis": {
+      "reason": {
+        "zh": "适合想系统弄懂一家公司、一个产品或一项技术的人。既讲来龙去脉，也和同类逐一对比，默认交付万字报告。需要联网，只想快速查个事实时不必用它。",
+        "en": "For understanding a company, product, or technology in depth. It covers the history and compares peers, and delivers a long report by default. Requires web access. Not needed for quick facts."
+      }
+    },
+    "skill:socratic-tutor": {
+      "reason": {
+        "zh": "适合想真正学会一个主题的人。先测水平，再用提问带着学，并穿插间隔复习和最终测验。只想要一个答案时不适合。",
+        "en": "For people who want to master a topic. It checks your level, teaches through questions, and adds spaced review and a final assessment. Not for one-off answers."
+      }
+    },
+    "plugin:vibeboss.kanban": {
+      "reason": {
+        "zh": "适合同时跟进多个项目的人。整页看板汇总各项目的任务，可按项目筛选。对话右侧只看当前项目的本周进度。任务和进度保存在本机。",
+        "en": "For people following several projects at once. The full board gathers tasks from every project and can be filtered, while the side panel shows this week's progress for the current project. Data is saved on your computer."
+      }
+    },
+    "plugin:vibeboss.table-chart-panel": {
+      "reason": {
+        "zh": "适合想从表格里看出趋势的人。选好分组列和数值列，即可按组求和，在柱状图和折线图之间切换。只读取当前项目里的 Excel 和 CSV，Excel 只读第一张工作表。",
+        "en": "For spotting trends in a table. Choose a category and a number column to total values by group, then switch between bar and line charts. It reads Excel and CSV files in the current project, using only the first Excel sheet."
+      }
+    },
+    "plugin:vibeboss.excalidraw": {
+      "reason": {
+        "zh": "适合在对话里画架构图和流程图。智能体先画初稿，手动调整后，还能继续修改同一张图。目前不支持图片、外部链接和网页嵌入。",
+        "en": "For drawing architecture and flow diagrams while you talk. The agent drafts, you adjust, and it keeps editing the same drawing. Images, external links, and embeds are not supported yet."
+      }
+    },
+    "plugin:vibeboss.markmap": {
+      "reason": {
+        "zh": "适合整理会议、读书和方案大纲。编辑 Markdown 大纲，导图同步变化，完成后可导出 PNG、SVG 或 Markdown。",
+        "en": "For outlining meetings, books, and plans. Edit the Markdown outline and watch the map update, then export as PNG, SVG, or Markdown."
+      }
+    },
+    "plugin:vibeboss.marp": {
+      "reason": {
+        "zh": "适合重内容、不想花时间排版的汇报。写 Markdown 就能放映，并可换主题。导出的 PDF 和 PPTX 是图片版，文字不能再改。",
+        "en": "For content-first presentations without layout work. Write Markdown, switch themes, and present. Exported PDF and PPTX files are image-based, so their text cannot be edited."
+      }
+    }
+  }
+}
