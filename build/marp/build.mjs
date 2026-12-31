@@ -2,6 +2,7 @@ import { build } from "esbuild";
 import { bundle } from "../markdown/build.mjs";
 await bundle(build, {
   slug: "marp",
+  version: "1.0.2",
   name: { zh: "Marp 幻灯片", en: "Marp Slides" },
   summary: {
     zh: "用 Markdown 写幻灯片，改文字、换主题，随时放映。",

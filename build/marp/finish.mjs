@@ -11,6 +11,4 @@ const code = html
   .replaceAll("http://${match.url}", "${match.url}")
   .replaceAll("http://${urlText}", "${urlText}");
 html = html.slice(0, start) + code + html.slice(end);
-// Temporary: avoid splitting a surrogate pair in JSZip's 16,384-unit chunks until BUILDER uses raw bytes.
-html = html.replace('<meta charset="utf-8">', '$&\n');
 fs.writeFileSync(path, html);

@@ -1,4 +1,4 @@
 {
-  "zh": "修复新建或切换幻灯片时，立即输入的文字可能丢失或写入上一份幻灯片的问题。",
-  "en": "Fixed an issue where typing while creating or switching to a presentation could discard the text or save it to the previous presentation."
+  "zh": "更新了安装包的打包方式，保留原始表情字符。幻灯片的编辑和放映方式不变。",
+  "en": "Updated how the plugin is packaged to preserve emoji. Editing and presenting slides work as before."
 }
