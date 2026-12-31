@@ -1,0 +1,157 @@
+#viewer {
+  display: flex;
+  flex-direction: column;
+}
+#stage {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: color-mix(in srgb, var(--ink) 4%, var(--paper));
+}
+#stage .paper {
+  position: relative;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 1px 9px #0002;
+}
+.paper > .marpit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+#strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: auto;
+  padding: 12px;
+  min-height: 0;
+  flex: none;
+  max-height: 18vh;
+  box-sizing: border-box;
+  border-top: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+#strip button {
+  padding: 0;
+  flex: none;
+  display: block;
+  text-align: center;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  min-height: 0;
+}
+#strip button[aria-current="true"] {
+  border-color: var(--ink);
+}
+#strip .paper {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 112px;
+  aspect-ratio: 16/9;
+  padding: 0;
+  text-align: left;
+  white-space: normal;
+}
+#nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 5px 9px;
+}
+#nav span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  min-width: 62px;
+  text-align: center;
+}
+#nav button {
+  min-width: 36px;
+}
+#options button {
+  border: 1px solid var(--line);
+}
+#viewer.card #stage {
+  padding: 0;
+}
+#viewer.card #strip,
+#viewer.show #strip,
+#app:has(#viewer.show) > #bar,
+#app:has(#viewer.show) #source {
+  display: none;
+}
+#viewer.show {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: #111;
+  color: white;
+  outline: 0;
+}
+#viewer.show #stage {
+  padding: 0;
+  background: #111;
+}
+#viewer.show #nav {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #141414c4;
+  color: white;
+  border-radius: 9px;
+  padding: 3px 6px;
+  opacity: 0.25;
+}
+#viewer.show #nav:is(:hover, :focus-within) {
+  opacity: 1;
+}
+#viewer.show #nav button:hover {
+  background: #ffffff32;
+}
+@container (max-width:700px) {
+  #options button {
+    font-size: 13px;
+    padding: 6px;
+    gap: 2px;
+  }
+  #stage {
+    padding: 8px;
+  }
+  #strip {
+    gap: 5px;
+    padding: 7px;
+  }
+  #strip .paper {
+    width: min(86px, calc((100cqw - 45px) / 4));
+  }
+  #bar #choose {
+    padding-left: 4px;
+  }
+  #source:not([hidden]) {
+    height: 36%;
+  }
+}
+@media (max-height: 500px) {
+  #strip {
+    display: none;
+  }
+}
+
+#popup #items button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

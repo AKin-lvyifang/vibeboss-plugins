@@ -1,0 +1,183 @@
+{
+  "format": 1,
+  "api": 1,
+  "id": "vibeboss.markmap",
+  "version": "1.0.0",
+  "name": {
+    "zh": "Markmap 思维导图",
+    "en": "Markmap Mind Map"
+  },
+  "summary": {
+    "zh": "把 Markdown 大纲画成思维导图，边改文字边看分支变化。",
+    "en": "Turn Markdown into an interactive mind map that updates as you edit."
+  },
+  "example": {
+    "zh": "把周末去杭州的行程整理成思维导图。",
+    "en": "Map out a weekend trip to Hangzhou."
+  },
+  "category": "canvas",
+  "tags": [
+    {
+      "zh": "思维导图",
+      "en": "Mind maps"
+    },
+    {
+      "zh": "大纲",
+      "en": "Outlines"
+    }
+  ],
+  "features": [
+    {
+      "zh": "展开、收起分支，拖动和缩放导图。",
+      "en": "Expand and collapse branches, pan and zoom."
+    },
+    {
+      "zh": "导出 PNG、SVG 或 Markdown。",
+      "en": "Export PNG, SVG or Markdown."
+    }
+  ],
+  "runtime": "quickjs",
+  "places": [
+    "chat",
+    "panel",
+    "side",
+    "tool"
+  ],
+  "permissions": [
+    {
+      "kind": "storage",
+      "reason": {
+        "zh": "按项目在本机保存 Markdown 原文和版本号。",
+        "en": "Save Markdown and revisions locally by project."
+      }
+    }
+  ],
+  "tools": [
+    {
+      "name": "list",
+      "description": {
+        "zh": "列出项目中的文档，按修改时间倒序。",
+        "en": "List documents, most recent first."
+      },
+      "from": [
+        "agent",
+        "side",
+        "panel"
+      ],
+      "uses": [
+        "storage.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read",
+      "description": {
+        "zh": "传 id 读取原文和版本号，默认最近修改的一份。",
+        "en": "Read Markdown and revision by id. Defaults to the latest document."
+      },
+      "from": [
+        "agent",
+        "side",
+        "panel"
+      ],
+      "uses": [
+        "storage.read"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create",
+      "description": {
+        "zh": "传 title 和 Markdown 格式的 source，新建并显示预览。",
+        "en": "Create and preview a document with title and Markdown source."
+      },
+      "from": [
+        "agent",
+        "side",
+        "panel"
+      ],
+      "uses": [
+        "storage.write"
+      ],
+      "view": "chat",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update",
+      "description": {
+        "zh": "先读最新版本，再传完整原文和 expectedRevision。冲突后重新读取。",
+        "en": "Read first, then send the full edited source and expectedRevision. Read again on conflict."
+      },
+      "from": [
+        "agent",
+        "side",
+        "panel"
+      ],
+      "uses": [
+        "storage.write"
+      ],
+      "view": "chat",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "expectedRevision"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

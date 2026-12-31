@@ -1,0 +1,14 @@
+<main id="app">
+  <header id="bar" hidden>
+    <button id="choose"><span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button id="new"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    <span id="saved" role="status"></span>
+    <button id="edit"><svg viewBox="0 0 24 24"><path d="M4 20l4-1L21 6l-4-4L4 15zM14 5l5 5"/></svg><span></span></button>
+    <div id="options"></div>
+    <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span></span></button>
+  </header>
+  <aside id="warning" hidden role="alert"><span></span><button id="retry"></button><button id="copy"></button><button id="reload"></button></aside>
+  <div id="empty" hidden><strong></strong><button id="create"></button></div>
+  <div id="body" hidden><textarea id="source" spellcheck="false" hidden></textarea><div id="viewer"></div></div>
+  <dialog id="popup"><header><strong></strong><button id="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div id="items"></div></dialog>
+</main>
