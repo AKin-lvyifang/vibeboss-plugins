@@ -47,19 +47,115 @@
       "reason": {
         "zh": "适合经常写方案和报告的人。可以把初稿整理成 Word 文档，排好目录、页码和表格。交付前建议用 Word 打开，检查是否出现修复提示。",
         "en": "For people who often write proposals and reports. Turn a draft into a Word document with a table of contents, page numbers, and tables. Open it in Word before delivery to check for a repair prompt."
-      }
+      },
+      "voices": [
+        {
+          "source": "GitHub Issue",
+          "date": "2026-03-09",
+          "url": "https://github.com/anthropics/skills/issues/570",
+          "text": {
+            "zh": "用 docx 技能的 docx-js 流程生成的文档，在 Microsoft Word 中打开时会弹出修复提示。Word 能成功修复文档，内容没有丢失。",
+            "en": "Documents generated using the docx skill's docx-js pipeline open in Microsoft Word with a repair dialog. Word successfully repairs them with no content loss"
+          }
+        },
+        {
+          "source": "GitHub Issue",
+          "date": "2026-03-18",
+          "url": "https://github.com/anthropics/skills/issues/675",
+          "text": {
+            "zh": "document-skills 插件包含几个最实用的技能（pdf、docx、xlsx、pptx），但用户几乎发现不了它们。",
+            "en": "The document-skills plugin contains some of the most useful skills (pdf, docx, xlsx, pptx) but they are practically invisible to users"
+          }
+        },
+        {
+          "source": "GitHub Issue",
+          "date": "2026-04-22",
+          "url": "https://github.com/anthropics/skills/issues/1002",
+          "text": {
+            "zh": "生成的 .docx 文件在 Word 中能正常打开，但上传到 Google 云端硬盘并转换为 Google 文档后，目录只显示为一个空的占位符。",
+            "en": "The resulting .docx opens in Word correctly, but when uploaded to Google Drive and converted to a Google Doc, the TOC renders as an empty placeholder."
+          }
+        },
+        {
+          "source": "GitHub Issue",
+          "date": "2026-07-21",
+          "url": "https://github.com/anthropics/skills/issues/1461",
+          "text": {
+            "zh": "用 macOS 系统自带的 Python（3.9）运行 docx 技能的 Python 脚本时会报错。",
+            "en": "The docx skill's Python scripts fail on macOS system Python (3.9)"
+          }
+        }
+      ]
     },
     "skill:pdf": {
       "reason": {
         "zh": "适合经常处理合同、表单和扫描件的人。合并、拆分、加水印、填表和提取表格都可以交给它。填写表单需要 Poppler，识别扫描件需要 Tesseract。",
         "en": "For people who handle contracts, forms, and scans. Ask it to merge, split, watermark, fill in forms, or extract tables. Filling in forms requires Poppler, and reading scans requires Tesseract."
-      }
+      },
+      "voices": [
+        {
+          "source": "GitHub Issue",
+          "date": "2025-10-18",
+          "url": "https://github.com/anthropics/skills/issues/27",
+          "text": {
+            "zh": "PDF 技能现在每次运行都会生成一份记录字段信息的 JSON。反复填写同一份 PDF 时，这会消耗相当多的 token。",
+            "en": "PDF skill currently generates a field info JSON for every execution. This will make the skill consume considerable tokens when filling in the same PDF repeatedly."
+          }
+        },
+        {
+          "source": "GitHub Issue",
+          "date": "2026-03-18",
+          "url": "https://github.com/anthropics/skills/issues/675",
+          "text": {
+            "zh": "document-skills 插件包含几个最实用的技能（pdf、docx、xlsx、pptx），但用户几乎发现不了它们。",
+            "en": "The document-skills plugin contains some of the most useful skills (pdf, docx, xlsx, pptx) but they are practically invisible to users"
+          }
+        },
+        {
+          "source": "GitHub Issue",
+          "date": "2026-05-01",
+          "url": "https://github.com/anthropics/skills/issues/1078",
+          "text": {
+            "zh": "有一种常见的提取失败情况它没讲到。有些 PDF 里的“表格”只是按固定横纵坐标摆放的文字，文件里并没有表格结构。",
+            "en": "A common failure case it doesn't cover: PDFs where \"tables\" are just text positioned at fixed x/y coordinates with no PDF table structure."
+          }
+        }
+      ]
     },
     "skill:pptx": {
       "reason": {
         "zh": "适合需要快速做汇报的人。可以从零生成 PPT，也能修改已有文件，或提取其中的文字用于邮件和总结。",
         "en": "For people who need a deck quickly. Create one from scratch, edit an existing file, or extract its text for an email or summary."
-      }
+      },
+      "voices": [
+        {
+          "source": "Reddit",
+          "date": "2026-03-05",
+          "url": "https://www.reddit.com/r/ClaudeAI/comments/1rkxjdq/comment/o8r0o2u/",
+          "text": {
+            "zh": "内置的 pptx 技能在大多数情况下表现不错，一开始就把页数、语气和结构说清楚就行。",
+            "en": "The built-in pptx skill works well for most cases — just be specific about slide count, tone, and structure upfront."
+          }
+        },
+        {
+          "source": "GitHub Issue",
+          "date": "2026-03-18",
+          "url": "https://github.com/anthropics/skills/issues/675",
+          "text": {
+            "zh": "document-skills 插件包含几个最实用的技能（pdf、docx、xlsx、pptx），但用户几乎发现不了它们。",
+            "en": "The document-skills plugin contains some of the most useful skills (pdf, docx, xlsx, pptx) but they are practically invisible to users"
+          }
+        },
+        {
+          "source": "Reddit",
+          "date": "2026-11-05",
+          "url": "https://www.reddit.com/r/claudeskills/comments/1xofxv2/tested_anthropics_pptx_skill_in_claude_code_on_a/",
+          "text": {
+            "zh": "我用“快速查看”预览了幻灯片。整体挺清爽，但新增的第 6 页有点单调，项目符号和标题的位置也不太对齐。",
+            "en": "I previewed the slides with Quick Look. Mostly clean, but the new 6th slide was plain, and its bullets sat a bit off from the title"
+          }
+        }
+      ]
     },
     "skill:xlsx": {
       "reason": {
@@ -77,55 +173,343 @@
       "reason": {
         "zh": "适合没有设计师、又不想让页面像模板的产品经理和开发者。可用于产品首页、活动页和旧页面改版。有网友反馈它偏爱全大写的等宽小标题，不需要时请在要求里写明。",
         "en": "For product managers and developers without a designer who want pages that do not look templated. Use it for home pages, campaign pages, and redesigns. Some users note it favors all-caps monospace captions, so say so if you do not want them."
-      }
+      },
+      "voices": [
+        {
+          "source": "Hacker News",
+          "date": "2026-06-13",
+          "url": "https://news.ycombinator.com/item?id=48514722",
+          "text": {
+            "zh": "frontend-design 这个技能给我带来的改变很大，尤其是在模仿我喜欢的网站风格时。",
+            "en": "frontend-design skill was a game changer to me, especially for copying styles from websites i like"
+          }
+        },
+        {
+          "source": "Hacker News",
+          "date": "2026-06-23",
+          "url": "https://news.ycombinator.com/item?id=48649025",
+          "text": {
+            "zh": "我做设计时，效果一直时好时坏。用 Claude Code 配合 frontend-design，更容易做出满意的效果。",
+            "en": "Design has been very hit or miss for me. I've had more success with Claude Code and the frontend-design skill."
+          }
+        },
+        {
+          "source": "Hacker News",
+          "date": "2026-08-17",
+          "url": "https://news.ycombinator.com/item?id=49330455",
+          "text": {
+            "zh": "你真的读过这个前端设计技能吗？它充其量只有安慰剂效应。内容很短，几乎没怎么讲设计。",
+            "en": "Have you actually read the frontend design skill? It’s placebo at best. Very short and barely focused on design"
+          }
+        },
+        {
+          "source": "Hacker News",
+          "date": "2026-09-10",
+          "url": "https://news.ycombinator.com/item?id=49642823",
+          "text": {
+            "zh": "原版 /frontend-design 还真爱用全大写的等宽字体做小标题。",
+            "en": "The stock /frontend-design skill really loves an all-caps mono caption"
+          }
+        }
+      ]
     },
     "skill:canvas-design": {
       "reason": {
         "zh": "适合需要海报、封面或装饰画的人。先定设计理念再出图，成品为 PNG 或 PDF。只做静态画面，强调原创，不照搬已有艺术家的作品。",
         "en": "For posters, covers, and decorative art. It settles on a design philosophy first, then produces a PNG or PDF. Static work only, with original designs rather than copies of existing artists' work."
-      }
+      },
+      "voices": [
+        {
+          "source": "Hacker News",
+          "date": "2025-10-16",
+          "url": "https://news.ycombinator.com/item?id=45609482",
+          "text": {
+            "zh": "我刚试了 canvas-design 技能，结果挺糟的。",
+            "en": "I just used tested the canvas-design skill and the results were pretty awful."
+          }
+        },
+        {
+          "source": "Reddit",
+          "date": "2026-02-03",
+          "url": "https://www.reddit.com/r/ClaudeAI/comments/1qur5th",
+          "text": {
+            "zh": "我已经试了几个示例提示词，结果只得到一个写着几条笼统指示的 .md 文件和一张挺难看的图。",
+            "en": "I already tried using a few sample prompts, but all it produces are a .md file with some loose instructions and an ugly image."
+          }
+        },
+        {
+          "source": "Reddit",
+          "date": "2026-02-03",
+          "url": "https://www.reddit.com/r/ClaudeAI/comments/1qur5th/comment/o3c8k2f/",
+          "text": {
+            "zh": "不过，正经做设计时，我觉得它更适合打底，直接拿来当成品就差些。赶着出草图，或者急需一份能用、不必精确到每个像素的设计时，它挺合适。",
+            "en": "That said, for serious design work I have found it works better as a starting point than a final product. It is good for quick mockups or when you need something functional fast but not pixel-perfect."
+          }
+        },
+        {
+          "source": "Reddit",
+          "date": "2026-02-03",
+          "url": "https://www.reddit.com/r/ClaudeAI/comments/1qur5th/comment/o3c9s2j/",
+          "text": {
+            "zh": "说实话，canvas design 技能挺有限的。主要能快速画线框图、想布局，真要出设计成品就不太行。",
+            "en": "The canvas design skill is pretty limited tbh. It's mostly for quick wireframes and layout ideas, not actual design output."
+          }
+        },
+        {
+          "source": "Web Hobbies",
+          "date": "2026-10-19",
+          "url": "https://web-hobbies.com/en/claude/best-claude-skills-for-graphic-design/",
+          "text": {
+            "zh": "它把一个满是表情符号的模板改成了一张有印刷质感的海报，也没编造事实。",
+            "en": "It turned an emoji-filled template into a poster that looks printed, with no made-up facts."
+          }
+        }
+      ]
     },
     "skill:theme-factory": {
       "reason": {
         "zh": "适合内容已经写好、只差统一外观的文档、幻灯片和网页。内置 10 套配色与字体，也可以现场生成新主题。",
         "en": "For documents, slides, and pages that are written but need a consistent look. It includes 10 color and font themes and can generate new ones."
-      }
+      },
+      "voices": [
+        {
+          "source": "Web Hobbies",
+          "date": "2026-10-14",
+          "url": "https://web-hobbies.com/en/claude/best-claude-skills-for-web-design/",
+          "text": {
+            "zh": "套用品牌配色时，theme-factory 表现最好。它大概一分钟就给整页换了样式，不过字体更普通了。",
+            "en": "Best for brand colors: theme-factory. It reskinned the whole page in about a minute, but its fonts were plainer."
+          }
+        },
+        {
+          "source": "The AI School",
+          "date": "2026-10-19",
+          "url": "https://the-aischool.com/skills/anthropic-theme-factory",
+          "text": {
+            "zh": "在手机上，用了技能的版本保留了三列价格表，结果把“马克杯 24 个起订”这句话挤成了三行。",
+            "en": "On a phone the skill version keeps the three-column price table, which squeezes 'Minimum order 24 mugs' onto three lines"
+          }
+        },
+        {
+          "source": "AI Parabellum",
+          "date": "2026-11-06",
+          "url": "https://aiparabellum.com/claude-theme-factory-brand-guidelines-skills-style-anything/",
+          "text": {
+            "zh": "渲染出来的深色页面看起来很舒服，表头是蓝绿色，对比度也不错。",
+            "en": "It rendered as a calm dark page with a teal table header and good contrast."
+          }
+        }
+      ]
     },
     "skill:algorithmic-art": {
       "reason": {
         "zh": "适合想用代码做背景图或视觉实验的人。可生成流动线条、粒子等画面，调整参数即可换一种效果。",
         "en": "For backgrounds and visual experiments made with code. Generate flow fields, particle systems, and more, then adjust parameters to explore variations."
-      }
+      },
+      "voices": [
+        {
+          "source": "Reddit",
+          "date": "2025-10-26",
+          "url": "https://www.reddit.com/r/Anthropic/comments/1ogpn7c/comment/nli72ub/",
+          "text": {
+            "zh": "对，那个“算法艺术”技能玩起来很有意思。",
+            "en": "Yeah the 'algorithmic art' skill is a lot of fun"
+          }
+        },
+        {
+          "source": "GitHub Issue",
+          "date": "2026-03-30",
+          "url": "https://github.com/anthropics/skills/issues/813",
+          "text": {
+            "zh": "预览模板的操作区只有“重置”，但技能要求有“重新生成”“重置”和“下载 PNG”三个按钮。",
+            "en": "So the viewer template had only Reset in the Actions section, but the skill expects Regenerate, Reset, and Download PNG."
+          }
+        },
+        {
+          "source": "Reddit",
+          "date": "2026-11-06",
+          "url": "https://www.reddit.com/r/claudeskills/comments/1xp5d6n/tried_anthropics_algorithmicart_skill_one/",
+          "text": {
+            "zh": "点一下“下一张”，同样的晨光下就出现了一个全新的潮池。把潮位调到最低、生物数量调到最大，它就成了挤得满满当当的小碗。",
+            "en": "Clicking Next gives a whole new pool in the same morning light. Tide Level at its minimum and Creatures at its maximum turned it into a tiny crowded bowl."
+          }
+        }
+      ]
     },
     "skill:slack-gif-creator": {
       "reason": {
         "zh": "适合用 Slack 沟通的团队制作表情和动图。内置 Slack 的动图规格，并会检查成品是否符合要求。",
         "en": "For teams on Slack who want custom emoji and GIFs. It includes Slack's limits and checks that the result meets them."
-      }
+      },
+      "voices": [
+        {
+          "source": "Reddit",
+          "date": "2025-10-30",
+          "url": "https://www.reddit.com/r/ClaudeAI/comments/1ok9yyh",
+          "text": {
+            "zh": "说实话，结果不太好，但 Claude 思考和执行的过程特别有意思。",
+            "en": "I'm going to be honest, the results were not great, but the claude thinking and execution was remarkably interesting."
+          }
+        },
+        {
+          "source": "blog.zendong.com.cn",
+          "date": "2026-05-04",
+          "url": "https://blog.zendong.com.cn/posts/2026/05/04/codex-chatgpt-image-gif/",
+          "text": {
+            "zh": "它里面的 GIFBuilder 很方便，能控制尺寸、帧率、颜色数，也能导出适合 Slack emoji 的 128x128 版本。",
+            "en": "Its GIFBuilder is handy. You can control the dimensions, frame rate and number of colors, and export a 128x128 version for Slack emoji."
+          }
+        },
+        {
+          "source": "Reddit",
+          "date": "2026-10-27",
+          "url": "https://www.reddit.com/r/ClaudeAI/comments/1xh04rm/i_started_from_anthropics_slack_gif_skill_and/",
+          "text": {
+            "zh": "（这也是我最初画出来的线条有锯齿的原因，表情预设把所有颜色压缩到了 48 色。换成 255 色调色板就好了。）",
+            "en": "(That's also why my early lines looked jaggy: the emoji preset quantized everything to 48 colors. A 255-color palette fixed it.)"
+          }
+        }
+      ]
     },
     "skill:webapp-testing": {
       "reason": {
         "zh": "适合正在本地开发网页的人。让智能体打开页面、点击操作、截图并读取浏览器日志，省去反复手动检查。需要 Playwright。",
         "en": "For people building web apps locally. The agent opens pages, clicks through them, takes screenshots, and reads browser logs. Requires Playwright."
-      }
+      },
+      "voices": [
+        {
+          "source": "Reddit",
+          "date": "2026-11-07",
+          "url": "https://www.reddit.com/r/ClaudeAI/comments/1xpvk88/tried_anthropics_webapptesting_skill_on_a_tiny/",
+          "text": {
+            "zh": "我喜欢的一点是，没让它查，它也指出了应用没校验人数，填 0 或留空就会得到 Infinity 或 NaN。确实如此，这是我故意留的漏洞。",
+            "en": "The part I liked: without being asked, it pointed out that the app never checks the people field, so 0 or empty would give Infinity or NaN. That was true, and it was a gap I’d left in on purpose."
+          }
+        },
+        {
+          "source": "Reddit",
+          "date": "2026-12-07",
+          "url": "https://www.reddit.com/r/ClaudeCode/comments/1yexd6u/comment/19triak9ad9ph/",
+          "text": {
+            "zh": "动手写测试前先截图这一步被低估了。智能体写出的很多糟糕测试，都是因为模型在猜页面长什么样。",
+            "en": "the screenshot before writing anything part is underrated. a lot of bad agent tests come from the model guessing what the page looks like."
+          }
+        },
+        {
+          "source": "Reddit",
+          "date": "2026-12-07",
+          "url": "https://www.reddit.com/r/ClaudeCode/comments/1yexd6u/comment/19ts3qczr0uap/",
+          "text": {
+            "zh": "我会先在全新的浏览器会话里把流程再跑一遍，然后再根据截图写测试。要是浏览器里已经有登录 Cookie，Claude 可能就完全看不到注册页。",
+            "en": "I’d repeat the flow in a fresh browser context before using the screenshot to write the test. If the open browser already has a login cookie, Claude can miss the signup screen entirely."
+          }
+        }
+      ]
     },
     "skill:mcp-builder": {
       "reason": {
         "zh": "适合想让智能体接入自家系统或第三方接口的开发者。从工具设计到评测都有指引，支持 Python 和 TypeScript。运行评测需要 Anthropic API Key，按用量收费。",
         "en": "For developers connecting agents to their own systems or third-party APIs. It guides you from tool design to evaluation, in Python or TypeScript. Running evaluations requires an Anthropic API key and is billed by usage."
-      }
+      },
+      "voices": [
+        {
+          "source": "Reddit",
+          "date": "2025-11-02",
+          "url": "https://www.reddit.com/r/ClaudeAI/comments/1omdfel/comment/nmpesk3/",
+          "text": {
+            "zh": "我用 Claude 做的 mcp builder 技能搭了一个提供技能的 MCP 服务。",
+            "en": "I used the mcp builder skill claude made to make a skills mcp server."
+          }
+        },
+        {
+          "source": "掘金",
+          "date": "2026-03-09",
+          "url": "https://juejin.cn/post/7614331029458026531",
+          "text": {
+            "zh": "然后就卡在了这里，我一度以为这是卡死了。结果等待了大概 10-15 分钟，终于做完了",
+            "en": "Then it got stuck here, and for a while I thought it had frozen. After about 10–15 minutes of waiting, it finally finished."
+          }
+        },
+        {
+          "source": "Castaldo Solutions",
+          "date": "2026-10-12",
+          "url": "https://www.castaldosolutions.it/articles/en/blog/skill-claude-workflow",
+          "text": {
+            "zh": "确实需要定制时，mcp-builder 很强大。要是只是在重复造轮子，用它就有点浪费了。",
+            "en": "mcp-builder is powerful when your use case is genuinely custom; it becomes a waste when you are reinventing the wheel."
+          }
+        }
+      ]
     },
     "skill:skill-creator": {
       "reason": {
         "zh": "适合想把常用做法固定下来的人。可以新建技能、修改旧技能，并测试它是否在该触发时触发。触发优化只能在 Claude 会话中进行，会消耗 Claude 额度。",
         "en": "For people who want to turn a routine into a reusable skill. Create or improve skills and test whether they trigger when they should. Trigger optimization works only in Claude sessions and uses your Claude quota."
-      }
+      },
+      "voices": [
+        {
+          "source": "Hacker News",
+          "date": "2026-05-07",
+          "url": "https://news.ycombinator.com/item?id=48050285",
+          "text": {
+            "zh": "上手挺容易的，不过我发现，除非技能特别简单，最好还是拿它打个底，再按自己的需要做评测和报告。",
+            "en": "It is easy enough to start with, but unless the skill is really simple I found it best to consider it a scaffold for building more tailored evals and reports."
+          }
+        },
+        {
+          "source": "Hacker News",
+          "date": "2026-05-07",
+          "url": "https://news.ycombinator.com/item?id=48048455",
+          "text": {
+            "zh": "它会创建大约 6 个子智能体，让它们分别试试用技能和不用技能，再判断表现有没有差别。",
+            "en": "It creates ~6 subagents with and without the skill and judges if they differ in performance."
+          }
+        },
+        {
+          "source": "Hacker News",
+          "date": "2026-09-27",
+          "url": "https://news.ycombinator.com/item?id=49861962",
+          "text": {
+            "zh": "尤其是 Claude 的 skill-creator，管得太细了。对 5+ 模型来说，效果还不如不写指令、碰碰运气。",
+            "en": "Especially claude's skill-creator skill, it micromanages, which is in fact worse for 5+ models than just leaving the instructions out and crossing your fingers."
+          }
+        }
+      ]
     },
     "skill:web-artifacts-builder": {
       "reason": {
         "zh": "适合做带多个页面和交互状态的网页工具。基于 React 和 shadcn/ui。只需要一个简单页面时，不必用它。",
         "en": "For web tools with several views and interactive state, built on React and shadcn/ui. Skip it if all you need is one simple page."
-      }
+      },
+      "voices": [
+        {
+          "source": "GitHub Issue",
+          "date": "2026-01-23",
+          "url": "https://github.com/anthropics/skills/issues/272",
+          "text": {
+            "zh": "配置技能时，我同时看到了 frontend-design 和 web-artifacts-builder，一开始没弄清楚什么场景该用哪一个。",
+            "en": "While setting up my skills, I came across both frontend-design and web-artifacts-builder and wasn't sure which one to use for different scenarios."
+          }
+        },
+        {
+          "source": "AI Parabellum",
+          "date": "2026-11-07",
+          "url": "https://aiparabellum.com/claude-code-web-artifacts-builder-skill-build-html-apps/",
+          "text": {
+            "zh": "我们直接从本地磁盘打开 bundle.html，应用就能用，连勾选状态也能保存在本地。",
+            "en": "We opened bundle.html directly from disk and the app worked, including saving ticks in local storage."
+          }
+        },
+        {
+          "source": "The AI School",
+          "date": "2026-12-30",
+          "url": "https://the-aischool.com/guides/best-claude-skills-for-website-design",
+          "text": {
+            "zh": "如果你的工具一个屏幕就能放下，跳过这个技能吧。直接让 Claude 做就行。",
+            "en": "Skip it if your tool fits on one screen. Ask plain Claude for it."
+          }
+        }
+      ]
     },
     "skill:defuddle": {
       "reason": {
@@ -137,7 +521,36 @@
       "reason": {
         "zh": "适合用 Obsidian 梳理思路的人。让智能体直接生成可编辑的画布，用来画思维导图、流程图和关系图。",
         "en": "For people who think visually in Obsidian. The agent creates an editable canvas for mind maps, flowcharts, and relationship diagrams."
-      }
+      },
+      "voices": [
+        {
+          "source": "xiaoweibox.top",
+          "date": "2026-05-01",
+          "url": "https://xiaoweibox.top/blog/obsidian-skills-ai-canvas",
+          "text": {
+            "zh": "没有复制 JSON，没有手动拖文件，没有在任何地方粘贴。",
+            "en": "I didn’t have to copy any JSON, drag files around by hand or paste anything anywhere."
+          }
+        },
+        {
+          "source": "AI Labour Department",
+          "date": "2026-09-08",
+          "url": "https://skills.latticevisual.com/skills/obsidian-skills/",
+          "text": {
+            "zh": "它分出了四组主题，概括了要点，再用带标签的箭头把它们连了起来。",
+            "en": "It chose four topic groups, summarised the main ideas and connected them with labelled arrows."
+          }
+        },
+        {
+          "source": "派派技能库",
+          "date": "2026-10-20",
+          "url": "https://ppaiagent.com/resources/obsidian-skills",
+          "text": {
+            "zh": "不过白板格式出来得早，两个模型不装技能也都画对了；装了技能的 Haiku 反而漏掉了分组框，还有三张卡片挤在一起。",
+            "en": "The canvas format has been around for a while, and both models drew it correctly without the skill. With it, Haiku actually missed the grouping box and crowded three cards together."
+          }
+        }
+      ]
     },
     "skill:knap": {
       "reason": {
@@ -173,7 +586,36 @@
       "reason": {
         "zh": "适合用 React 或 Next.js 开发、感觉页面变慢的团队。写代码和审代码时，按 Vercel 工程团队整理的规则检查性能。",
         "en": "For React and Next.js teams whose pages feel slow. It applies performance guidelines from Vercel Engineering while writing and reviewing code."
-      }
+      },
+      "voices": [
+        {
+          "source": "danywalls.com",
+          "date": "2026-01-16",
+          "url": "https://danywalls.com/improving-projects-with-agent-skills-react-best-practices",
+          "text": {
+            "zh": "用 Promise.all 并行处理请求后，总延迟从 650 毫秒降到了 300 毫秒，也就是最慢的那次请求所花的时间。",
+            "en": "By resolving requests in parallel with Promise.all, total latency dropped from 650ms down to 300ms (the time of the slowest single request)."
+          }
+        },
+        {
+          "source": "GitHub Issue",
+          "date": "2026-02-17",
+          "url": "https://github.com/vercel-labs/agent-skills/issues/140",
+          "text": {
+            "zh": "但实际并非如此。memo 比较的是传进来的属性，不会比较组件内部的参数。所以这里的规则和例子有误导性，例子里的写法不会引起性能问题。",
+            "en": "But that's not the case – memo doesn't compare inner component arguments; it compares incoming props. Therefore, the rule and example provided are misleading and don't cause performance issues."
+          }
+        },
+        {
+          "source": "GitHub Issue",
+          "date": "2026-03-22",
+          "url": "https://github.com/vercel-labs/agent-skills/issues/74#issuecomment-4106064232",
+          "text": {
+            "zh": "我装好后做的第一件事，就是让智能体读一遍所有技能，把跟 Next.js 有关的内容都去掉。",
+            "en": "The first thing I did when I installed this was to ask an agent to read all the skills and remove anything related to Nextjs."
+          }
+        }
+      ]
     },
     "skill:vercel-react-native-skills": {
       "reason": {
@@ -239,7 +681,36 @@
       "reason": {
         "zh": "适合说得出感觉、叫不出名字的人。描述“弹一下再出现”，就能查到准确的动效名称，方便和设计、开发沟通。它只查名称，不制作动效。",
         "en": "For people who can describe a motion effect but not name it. Describe what you see and get the exact term to use with designers and developers. It names effects and does not build them."
-      }
+      },
+      "voices": [
+        {
+          "source": "Hacker News",
+          "date": "2026-07-11",
+          "url": "https://news.ycombinator.com/item?id=48873546",
+          "text": {
+            "zh": "Emilkowalski/skills 这套技能也不错。",
+            "en": "Emilkowalski/skills is good too."
+          }
+        },
+        {
+          "source": "Thomas Technologie",
+          "date": "2026-12-14",
+          "url": "https://thomastechnologie.com/en/2026/12/14/emil-kowalski-skills-animation-interfaces-ai-agents/",
+          "text": {
+            "zh": "这段提示词比我自己能写出来的精确多了。",
+            "en": "This prompt is far more precise than what I would have written myself."
+          }
+        },
+        {
+          "source": "yanchen.app",
+          "date": "2026-12-24",
+          "url": "https://yanchen.app/blog/animation-vocabulary-skill-claude-code/",
+          "text": {
+            "zh": "问法决定技能会不会启动。加上“这种效果叫什么”是 15/15，只描述感觉是 9/15。",
+            "en": "How you ask determines whether the skill kicks in. Adding “What’s this effect called?” triggered it 15 out of 15 times, versus 9 out of 15 when we only described the feel."
+          }
+        }
+      ]
     },
     "skill:choreograph": {
       "reason": {
@@ -341,7 +812,36 @@
       "reason": {
         "zh": "适合用 Postgres 存数据的开发者，不限于 Supabase。建表、改字段、写权限规则之前先用它，减少日后返工。",
         "en": "For developers using Postgres, on Supabase or anywhere else. Use it before creating tables, changing columns, or writing access policies."
-      }
+      },
+      "voices": [
+        {
+          "source": "Reddit",
+          "date": "2026-01-24",
+          "url": "https://www.reddit.com/r/Supabase/comments/1ql9cmq/comment/o1g9cpc/",
+          "text": {
+            "zh": "Supabase 刚给 Claude Code 出了个 Postgres 最佳实践技能，它帮我把一些后端调用和查询整理得特别好。",
+            "en": "Supabase just released a Postgres best practices skill for Claude code, did an amazing job cleaning up some of my backend calls and queries"
+          }
+        },
+        {
+          "source": "liorpesoa.com",
+          "date": "2026-10-21",
+          "url": "https://www.liorpesoa.com/library/supabase-postgres-best-practices",
+          "text": {
+            "zh": "不用它，智能体已经能写出安全的数据库迁移脚本。这个技能多做了几处安全加固，设计上没什么改进。",
+            "en": "The agent already wrote a secure migration without it, and the skill added a few hardening details, not a better design."
+          }
+        },
+        {
+          "source": "Top AI Skills",
+          "date": "2026-11-03",
+          "url": "https://topaiskills.com/tutorials/guides/supabase-postgres-rules-tested/",
+          "text": {
+            "zh": "这些规则足够准确，可以照着做。多数“最佳实践”合集都做不到这一点。",
+            "en": "The rules are accurate enough to act on, which is more than most “best practices” collections manage."
+          }
+        }
+      ]
     },
     "skill:expo-animation": {
       "reason": {
@@ -377,7 +877,45 @@
       "reason": {
         "zh": "适合想真正学会一个主题的人。先测水平，再用提问带着学，并穿插间隔复习和最终测验。只想要一个答案时不适合。",
         "en": "For people who want to master a topic. It checks your level, teaches through questions, and adds spaced review and a final assessment. Not for one-off answers."
-      }
+      },
+      "voices": [
+        {
+          "source": "Hacker News",
+          "date": "2026-12-15",
+          "url": "https://news.ycombinator.com/item?id=50910970",
+          "text": {
+            "zh": "给它一个话题，哪怕你觉得自己已经很熟了，它也会追问，找出你没弄懂的地方，再帮你补上。",
+            "en": "Give it a topic, even one you think you know fairly well, and it will probe and find holes in your knowledge then help plug them."
+          }
+        },
+        {
+          "source": "Hacker News",
+          "date": "2026-12-15",
+          "url": "https://news.ycombinator.com/item?id=50909535",
+          "text": {
+            "zh": "我用 Jane Street 的苏格拉底式辅导技能学了些热泵知识，一个月过去了，我还记得那些内容。",
+            "en": "I have used the socratic tutor skill from Jane Street to learn something about heatpumps and now a month later I still have that stuff memorised."
+          }
+        },
+        {
+          "source": "Hacker News",
+          "date": "2026-12-15",
+          "url": "https://news.ycombinator.com/item?id=50906609",
+          "text": {
+            "zh": "Jane Street 这个技能挺有意思，有时也让我意识到自己懂得还挺少。",
+            "en": "The janestreet skill is a lot of fun, and quiet humbling at times"
+          }
+        },
+        {
+          "source": "Hacker News",
+          "date": "2026-12-29",
+          "url": "https://news.ycombinator.com/item?id=51111766",
+          "text": {
+            "zh": "我猜你还没试过这款苏格拉底式辅导技能，强烈推荐。",
+            "en": "I suspect you haven't tried the socratic tutor yet; highly recommended."
+          }
+        }
+      ]
     },
     "plugin:vibeboss.kanban": {
       "reason": {
