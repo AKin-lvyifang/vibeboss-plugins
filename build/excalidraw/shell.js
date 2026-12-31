@@ -171,7 +171,7 @@ function showCard({ board, preview: scene }) {
   window.addEventListener("resize", fit);
 }
 request("ui/initialize", {
-  appInfo: { name: "Excalidraw Whiteboard", version: "1.0.1" },
+  appInfo: { name: "Excalidraw Whiteboard", version: "1.0.2" },
   appCapabilities: {},
   protocolVersion: "2026-01-26",
 })

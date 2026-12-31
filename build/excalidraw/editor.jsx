@@ -385,16 +385,27 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
   }
   async function action(kind, target, title, importScene) {
     const copy = kind === "copy";
-    if (!projectId || busy || (!copy && !(await flush()))) {
-      close();
-      return;
-    }
+    if (!projectId || busy) return;
     busy = true;
     close();
     try {
+      if (!copy && !(await flush())) return;
       const payload = { projectId };
       if (target) Object.assign(payload, { id: target.id, expectedRevision: target.revision });
       if (title) payload.title = title;
+      if (kind === "new" && !importScene) {
+        // Creating a board can retire this mount before a follow-up list or open.
+        // The reply identifies the new board and the empty scene is already known.
+        const data = await saves.save(() => call("save_board", payload));
+        boards = [
+          { ...data.board, projectId: data.projectId },
+          ...boards.filter((b) => b.id !== data.board.id),
+        ];
+        alert = null;
+        secondary = null;
+        choose({ ...data, scene: { elements: [], background: "#ffffff" } });
+        return;
+      }
       if (importScene) {
         if (bytes(JSON.stringify(importScene)) > MAX) throw Error("resource_limit");
       }
@@ -776,7 +787,7 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
           </div>
         )}
         {board ? (
-          <section id="board" style={{ pointerEvents: busy ? "none" : "auto" }}>
+          <section id="board" inert={busy ? "" : undefined} style={{ pointerEvents: busy ? "none" : "auto" }}>
             <div className="mobileZoom">
               <Button label={tr("缩小", "Zoom out")} icon="zoomOut" onClick={() => zoom(0.75)} />
               <Button label={tr("放大", "Zoom in")} icon="zoomIn" onClick={() => zoom(4 / 3)} />

@@ -266375,16 +266375,25 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
     }
     async function action(kind, target, title, importScene) {
       const copy = kind === "copy";
-      if (!projectId || busy || !copy && !await flush()) {
-        close();
-        return;
-      }
+      if (!projectId || busy) return;
       busy = true;
       close();
       try {
+        if (!copy && !await flush()) return;
         const payload = { projectId };
         if (target) Object.assign(payload, { id: target.id, expectedRevision: target.revision });
         if (title) payload.title = title;
+        if (kind === "new" && !importScene) {
+          const data2 = await saves.save(() => call("save_board", payload));
+          boards = [
+            { ...data2.board, projectId: data2.projectId },
+            ...boards.filter((b8) => b8.id !== data2.board.id)
+          ];
+          alert = null;
+          secondary = null;
+          choose({ ...data2, scene: { elements: [], background: "#ffffff" } });
+          return;
+        }
         if (importScene) {
           if (bytes(JSON.stringify(importScene)) > MAX) throw Error("resource_limit");
         }
@@ -266676,7 +266685,7 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
             render();
           }
         }
-      )), secondary && /* @__PURE__ */ import_react124.default.createElement("div", { className: "alert", role: "alert" }, localized()[secondary] || localized().failed), board ? /* @__PURE__ */ import_react124.default.createElement("section", { id: "board", style: { pointerEvents: busy ? "none" : "auto" } }, /* @__PURE__ */ import_react124.default.createElement("div", { className: "mobileZoom" }, /* @__PURE__ */ import_react124.default.createElement(Button, { label: tr3("缩小", "Zoom out"), icon: "zoomOut", onClick: () => zoom(0.75) }), /* @__PURE__ */ import_react124.default.createElement(Button, { label: tr3("放大", "Zoom in"), icon: "zoomIn", onClick: () => zoom(4 / 3) })), /* @__PURE__ */ import_react124.default.createElement(
+      )), secondary && /* @__PURE__ */ import_react124.default.createElement("div", { className: "alert", role: "alert" }, localized()[secondary] || localized().failed), board ? /* @__PURE__ */ import_react124.default.createElement("section", { id: "board", inert: busy ? "" : void 0, style: { pointerEvents: busy ? "none" : "auto" } }, /* @__PURE__ */ import_react124.default.createElement("div", { className: "mobileZoom" }, /* @__PURE__ */ import_react124.default.createElement(Button, { label: tr3("缩小", "Zoom out"), icon: "zoomOut", onClick: () => zoom(0.75) }), /* @__PURE__ */ import_react124.default.createElement(Button, { label: tr3("放大", "Zoom in"), icon: "zoomIn", onClick: () => zoom(4 / 3) })), /* @__PURE__ */ import_react124.default.createElement(
         IM,
         {
           key: version,
@@ -269047,7 +269056,7 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
     window.addEventListener("resize", fit);
   }
   request("ui/initialize", {
-    appInfo: { name: "Excalidraw Whiteboard", version: "1.0.1" },
+    appInfo: { name: "Excalidraw Whiteboard", version: "1.0.2" },
     appCapabilities: {},
     protocolVersion: "2026-01-26"
   }).then(({ hostContext }) => {

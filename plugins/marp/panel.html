@@ -23869,6 +23869,8 @@ video::-webkit-media-controls {
       id("body").hidden = !doc;
       id("empty").hidden = !!doc || chat;
       source.hidden = !editing || chat;
+      source.readOnly = busy;
+      id("options").inert = busy;
       id("edit").setAttribute("aria-pressed", editing);
       id("choose").querySelector("span").textContent = doc?.title ?? t4("切换项目", "Projects");
       id("empty").querySelector("strong").textContent = project ? config.empty(t4) : t4("请先创建项目", "Create a project first");
@@ -23918,13 +23920,15 @@ video::-webkit-media-controls {
       project = data.projectId ?? projects.find((p2) => p2.id === project)?.id ?? documents[0]?.projectId ?? projects[0]?.id;
     }
     async function open(target, force = false) {
-      if (!force && !await flush()) return;
       const ticket = ++loading;
-      if (!target) {
-        show(null);
-        return;
-      }
+      busy = true;
+      controls();
       try {
+        if (!force && !await flush()) return;
+        if (!target) {
+          show(null);
+          return;
+        }
         const data = await call("read", { id: target.id, projectId: target.projectId ?? project });
         if (ticket !== loading || !force && dirty) return;
         if (data.missing) {
@@ -23936,6 +23940,11 @@ video::-webkit-media-controls {
         show(data.doc, data.source);
       } catch {
         notify(t4("读取失败，请重新打开。", "Could not load. Reopen to retry."));
+      } finally {
+        if (ticket === loading) {
+          busy = false;
+          controls();
+        }
       }
     }
     async function receive(data) {
@@ -24023,7 +24032,7 @@ video::-webkit-media-controls {
       busy = true;
       controls();
       try {
-        const data = await call("create", { title, source: text, projectId: project });
+        const data = await saves.save(() => call("create", { title, source: text, projectId: project }));
         editing = edit;
         show(data.doc, text);
         if (edit) source.focus();
@@ -24164,7 +24173,7 @@ video::-webkit-media-controls {
       else resolve(result);
     });
     request("ui/initialize", {
-      appInfo: { name: config.name, version: "1.0.0" },
+      appInfo: { name: config.name, version: "1.0.1" },
       appCapabilities: {},
       protocolVersion: "2026-01-26"
     }).then((r4) => {

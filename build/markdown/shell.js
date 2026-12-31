@@ -97,6 +97,8 @@ export function plugin(config) {
     id("body").hidden = !doc;
     id("empty").hidden = !!doc || chat;
     source.hidden = !editing || chat;
+    source.readOnly = busy;
+    id("options").inert = busy;
     id("edit").setAttribute("aria-pressed", editing);
     id("choose").querySelector("span").textContent = doc?.title ?? t("切换项目", "Projects");
     id("empty").querySelector("strong").textContent = project
@@ -152,13 +154,15 @@ export function plugin(config) {
       projects[0]?.id;
   }
   async function open(target, force = false) {
-    if (!force && !(await flush())) return;
     const ticket = ++loading;
-    if (!target) {
-      show(null);
-      return;
-    }
+    busy = true;
+    controls();
     try {
+      if (!force && !(await flush())) return;
+      if (!target) {
+        show(null);
+        return;
+      }
       const data = await call("read", { id: target.id, projectId: target.projectId ?? project });
       if (ticket !== loading || (!force && dirty)) return;
       if (data.missing) {
@@ -170,6 +174,11 @@ export function plugin(config) {
       show(data.doc, data.source);
     } catch {
       notify(t("读取失败，请重新打开。", "Could not load. Reopen to retry."));
+    } finally {
+      if (ticket === loading) {
+        busy = false;
+        controls();
+      }
     }
   }
   async function receive(data) {
@@ -265,7 +274,7 @@ export function plugin(config) {
     busy = true;
     controls();
     try {
-      const data = await call("create", { title, source: text, projectId: project });
+      const data = await saves.save(() => call("create", { title, source: text, projectId: project }));
       editing = edit;
       show(data.doc, text);
       if (edit) source.focus();
@@ -411,7 +420,7 @@ export function plugin(config) {
     else resolve(result);
   });
   request("ui/initialize", {
-    appInfo: { name: config.name, version: "1.0.0" },
+    appInfo: { name: config.name, version: "1.0.1" },
     appCapabilities: {},
     protocolVersion: "2026-01-26",
   })
