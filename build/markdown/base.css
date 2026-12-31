@@ -125,6 +125,7 @@ select:focus-visible {
   font-size: 13px;
 }
 #warning span {
+  overflow-wrap: anywhere;
   flex: 1 1 200px;
 }
 #warning button {

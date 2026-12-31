@@ -177,12 +177,14 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
     saving,
     blocked = false,
     busy = false,
+    opening,
     timer,
     toastTimer,
     alert,
     dialog,
     version = 0,
     pointer = false;
+  const locked = () => busy || !!opening;
   const localized = () => ({
     conflict: tr(
       "白板已在别处修改。当前草稿尚未保存，可另存一份或重新读取。",
@@ -210,7 +212,6 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
     ),
     bad_file: tr("无法导入，请选择有效的 .excalidraw 文件。", "Select a valid .excalidraw file."),
     empty: tr("请先在白板上添加内容。", "Add something to the board first."),
-    missing: tr("这张白板已删除，请选择其他白板。", "This board was deleted. Choose another board."),
     failed: tr("操作未完成，请重试。", "Could not complete this action. Try again."),
     save: tr("未能保存。请重试或导出备份。", "Not saved. Retry or export a backup."),
   });
@@ -241,9 +242,9 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
     render();
   };
   async function listBoards() {
-    if (!(await flush())) return;
+    if (locked() || !(await flush())) return;
     try {
-      const data = await call("list_boards");
+      const data = await saves.read(() => call("list_boards"));
       await receive(data);
       show("list");
     } catch (e) {
@@ -256,6 +257,7 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
   }
   function choose(next) {
     clearTimeout(timer);
+    opening = null;
     board = next?.board;
     scene = next?.scene;
     baseline = revisions(scene?.elements || []);
@@ -270,6 +272,7 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
   function syncIndex(data) {
     projects = data.projects;
     boards = data.boards;
+    if (board) return;
     projectId =
       data.projectId ??
       projects.find((p) => p.id === projectId)?.id ??
@@ -278,23 +281,40 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
   }
   const listed = () => boards.filter((b) => b.projectId === projectId);
   async function reload(target, force = false) {
-    if (!force && !(await flush())) return;
+    if (opening || (busy && !force)) return;
     const ticket = ++serial;
     busy = true;
     render();
     try {
-      const data = target
-        ? await call("open_board", { id: target.id, projectId: target.projectId ?? projectId })
-        : null;
-      if (ticket !== serial || (!force && dirty)) return;
+      if (!force && !(await flush())) return;
+      if (!target) return choose(null);
+      const request = { id: target.id, projectId: target.projectId ?? projectId };
+      const data = await saves.read(
+        () => call("open_board", request),
+        () => {
+          dialog = null;
+          opening = {
+            message: tr(
+              "正在重新连接，随后打开「" + target.title + "」。",
+              "Reconnecting to open “" + target.title + "”…",
+            ),
+          };
+          render();
+        },
+      );
+      if (ticket !== serial) return;
+      if (data.board?.id !== request.id || data.projectId !== request.projectId || (!force && dirty))
+        throw Error("mismatch");
       alert = null;
       secondary = null;
-      if (data?.missing) {
-        choose(null);
-        notice("missing");
-      } else choose(data);
-    } catch (e) {
-      notice(e.message);
+      choose(data);
+    } catch {
+      if (ticket !== serial) return;
+      dialog = null;
+      opening = {
+        message: tr("未能打开「" + target.title + "」。", "Could not open “" + target.title + "”."),
+        retry: () => reload(target, force),
+      };
     } finally {
       if (ticket === serial) {
         busy = false;
@@ -304,7 +324,8 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
   }
   async function receive(data) {
     if (data.preview) {
-      const index = await call("list_boards");
+      if (locked()) return;
+      const index = await saves.read(() => call("list_boards"));
       syncIndex(index);
       received = true;
       return reload({ ...data.board, projectId: data.projectId });
@@ -313,9 +334,9 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
     const first = !received;
     received = true;
     syncIndex(data);
-    if (first || (!board && !busy && !dialog)) return reload(listed()[0]);
+    if (!locked() && (first || (!board && !dialog))) return reload(listed()[0]);
     const current = boards.find((b) => b.id === board?.id && b.projectId === projectId);
-    if (!busy && !saving && !dirty && board && (!current || current.revision > board.revision))
+    if (!locked() && !saving && !dirty && board && (!current || current.revision > board.revision))
       return reload(current);
     render();
   }
@@ -326,20 +347,29 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
       return dirty && !blocked ? flush() : !dirty;
     }
     if (!dirty) return true;
-    if (blocked || !api) return false;
+    if (blocked || opening || !api) return false;
+    const target = { id: board.id, expectedRevision: board.revision, projectId };
+    const editor = api;
     saving = saves
       .save(async () => {
-        const snap = sceneOf(api);
+        const view = document.getElementById("board");
+        if (
+          opening ||
+          api !== editor ||
+          view?.dataset.boardId !== target.id ||
+          view.dataset.projectId !== target.projectId ||
+          board?.id !== target.id ||
+          projectId !== target.projectId
+        )
+          throw Error("conflict");
+        const snap = sceneOf(editor);
         if (snap.elements.some((e) => !allowed(e))) throw Error("unsupported");
         if (bytes(JSON.stringify(snap)) > MAX) throw Error("resource_limit");
         const sent = signature,
           current = revisions(snap.elements),
           delta = diffScene(snap, baseline);
-        const data = await saveScene(
-          call,
-          { id: board.id, expectedRevision: board.revision, projectId },
-          delta,
-        );
+        const data = await saveScene(call, target, delta);
+        if (data.board?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
         baseline = current;
         board = data.board;
         boards = [{ ...board, projectId }, ...boards.filter((b) => b.id !== board.id)];
@@ -366,7 +396,7 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
     return dirty && !blocked ? flush() : !dirty;
   }
   function change(elements, state) {
-    if (!api || state.isLoading || state.editingTextElement || state.newElement || pointer) return;
+    if (opening || !api || state.isLoading || state.editingTextElement || state.newElement || pointer) return;
     const next = fingerprint(elements, state);
     if (!signature) {
       signature = next;
@@ -385,36 +415,44 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
   }
   async function action(kind, target, title, importScene) {
     const copy = kind === "copy";
-    if (!projectId || busy || (!copy && !(await flush()))) {
-      close();
-      return;
-    }
+    if (!projectId || locked()) return;
     busy = true;
     close();
     try {
+      if (!copy && !(await flush())) return;
       const payload = { projectId };
       if (target) Object.assign(payload, { id: target.id, expectedRevision: target.revision });
       if (title) payload.title = title;
-      if (importScene) {
-        if (bytes(JSON.stringify(importScene)) > MAX) throw Error("resource_limit");
-      }
-      const data = importScene
-        ? await saveScene(call, payload, importScene)
-        : await call(kind === "delete" ? "delete_board" : "save_board", payload);
-      if (copy) {
+      if (kind === "new" || copy) {
+        if (importScene && bytes(JSON.stringify(importScene)) > MAX) throw Error("resource_limit");
+        // The scene is known. Opening it locally avoids a second request on a retiring mount.
+        const data = await saves.create(() =>
+          importScene ? saveScene(call, payload, importScene) : call("save_board", payload),
+        );
+        boards = [
+          { ...data.board, projectId: data.projectId },
+          ...boards.filter((b) => b.id !== data.board.id),
+        ];
         alert = null;
         secondary = null;
-        dirty = false;
-        blocked = false;
+        choose({ ...data, scene: importScene ?? { elements: [], background: "#ffffff" } });
+        return;
       }
-      syncIndex(await call("list_boards"));
+      const data = await call(kind === "delete" ? "delete_board" : "save_board", payload);
+      syncIndex(await saves.read(() => call("list_boards")));
       if (kind === "delete") {
         if (board?.id === target.id) await reload(listed()[0], true);
-      } else if (kind === "rename") {
-        if (board?.id === target.id) board = data.board;
-      } else await reload({ ...data.board, projectId }, true);
+      } else if (kind === "rename" && board?.id === target.id) board = data.board;
     } catch (e) {
-      notice(e.message);
+      if (kind === "new" && !importScene && e.message !== "resource_limit") {
+        opening = {
+          message: tr(
+            "未能确认「" + title + "」是否创建成功，请先检查列表。",
+            "Creation of “" + title + "” was not confirmed. Check the list first.",
+          ),
+          retry: () => action(kind, target, title),
+        };
+      } else notice(e.message);
     } finally {
       busy = false;
       render();
@@ -500,7 +538,7 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
         e.preventDefault();
         e.stopImmediatePropagation();
         if (mod && key === "s") flush();
-        if (mod && key === "o") document.getElementById("file")?.click();
+        if (mod && !locked() && key === "o") document.getElementById("file")?.click();
       }
     },
     true,
@@ -568,9 +606,9 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
                 onChange={async (e) => {
                   const id = e.target.value;
                   if (await flush()) {
-                    projectId = id;
-                    await reload(listed()[0]);
-                    render();
+                    const first = boards.find((b) => b.projectId === id);
+                    if (!first) projectId = id;
+                    await reload(first);
                   } else close();
                 }}
               >
@@ -682,11 +720,13 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
     );
   }
   function Board() {
-    const status = blocked
-      ? tr("未保存", "Unsaved")
-      : dirty || saving
-        ? tr("正在保存", "Saving")
-        : tr("已保存", "Saved");
+    const status = opening
+      ? ""
+      : blocked
+        ? tr("未保存", "Unsaved")
+        : dirty || saving
+          ? tr("正在保存", "Saving")
+          : tr("已保存", "Saved");
     return (
       <>
         <input
@@ -703,14 +743,14 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
           <Button
             className="choose"
             label={tr("切换白板", "Switch board")}
-            disabled={busy || !received}
+            disabled={locked() || !received}
             onClick={listBoards}
           >
             <span>{board?.title || tr("项目白板", "Project boards")}</span>
             <Icon name="down" />
           </Button>
           <div className={blocked ? "status unsaved" : "status"} role="status" title={status}>
-            {board && (
+            {board && !opening && (
               <>
                 <Icon name={blocked ? "alert" : dirty || saving ? "saving" : "done"} />
                 <span>{status}</span>
@@ -720,20 +760,51 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
           <Button
             icon="add"
             label={tr("新建白板", "New board")}
-            disabled={!projectId || busy}
+            disabled={!projectId || locked()}
             onClick={() => show("new")}
           />
-          <Button icon="fit" label={tr("显示全部", "Fit drawing")} disabled={!board} onClick={fit} />
+          <Button
+            icon="fit"
+            label={tr("显示全部", "Fit drawing")}
+            disabled={locked() || !board}
+            onClick={fit}
+          />
           <Button
             icon="download"
             label={tr("导出白板", "Export board")}
-            disabled={!board}
+            disabled={locked() || !board}
             onClick={() => show("export")}
           >
             <span className="optional">{tr("导出", "Export")}</span>
           </Button>
         </header>
-        {alert && (
+        {opening && (
+          <div className="alert" role="alert">
+            <span>{opening.message}</span>
+            {opening.retry && (
+              <>
+                <Button
+                  onClick={() => {
+                    const retry = opening.retry;
+                    opening = null;
+                    retry();
+                  }}
+                >
+                  {tr("重试", "Retry")}
+                </Button>
+                <Button
+                  onClick={() => {
+                    opening = null;
+                    render();
+                  }}
+                >
+                  {board ? tr("返回原文稿", "Return to previous document") : tr("返回", "Back")}
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+        {!opening && alert && (
           <div className="alert" role="alert">
             <span>{localized()[alert] || localized().failed}</span>
             {blocked && alert === "conflict" && (
@@ -770,13 +841,19 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
             )}
           </div>
         )}
-        {secondary && (
+        {!opening && secondary && (
           <div className="alert" role="alert">
             {localized()[secondary] || localized().failed}
           </div>
         )}
         {board ? (
-          <section id="board" style={{ pointerEvents: busy ? "none" : "auto" }}>
+          <section
+            id="board"
+            data-board-id={board.id}
+            data-project-id={projectId}
+            inert={locked() ? "" : undefined}
+            style={{ pointerEvents: locked() ? "none" : "auto" }}
+          >
             <div className="mobileZoom">
               <Button label={tr("缩小", "Zoom out")} icon="zoomOut" onClick={() => zoom(0.75)} />
               <Button label={tr("放大", "Zoom in")} icon="zoomIn" onClick={() => zoom(4 / 3)} />
@@ -830,7 +907,7 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
                   ? tr("此项目暂无白板", "No boards in this project")
                   : tr("请先创建项目", "Create a project first")}
             </h2>
-            {projectId && !busy && (
+            {projectId && !locked() && (
               <>
                 <p>{projects.find((p) => p.id === projectId)?.title}</p>
                 <div>

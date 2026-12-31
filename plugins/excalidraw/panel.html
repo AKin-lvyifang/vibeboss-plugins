@@ -237515,46 +237515,71 @@ or paste into an existing text editor`, unableToEmbed: "Embedding this url is cu
   });
 
   // ../save-refresh.js
+  var MAX_WAIT = 1e4;
   function saveOnRefresh() {
     let watchesStorage;
     let generation = 0;
     let lastWrite = -1;
-    let resume;
+    const waiting = /* @__PURE__ */ new Set();
     function wait(ms2) {
       return new Promise((resolve) => {
         const timer = setTimeout(() => finish(false), ms2);
         function finish(refreshed) {
           clearTimeout(timer);
-          resume = void 0;
+          waiting.delete(finish);
           resolve(refreshed);
         }
-        resume = () => finish(true);
+        waiting.add(finish);
       });
+    }
+    async function run(kind, operation, reconnecting) {
+      const read = kind === "read";
+      const deadline = performance.now() + MAX_WAIT;
+      if (!read) {
+        if (!watchesStorage) return operation();
+        if (lastWrite === generation) await wait(MAX_WAIT);
+        lastWrite = -1;
+      }
+      for (; ; ) {
+        const started = generation;
+        let timer;
+        try {
+          if (read) {
+            const remaining = deadline - performance.now();
+            if (remaining <= 0) throw Error("timeout");
+            return await Promise.race([
+              operation(),
+              new Promise((_8, reject2) => {
+                timer = setTimeout(() => reject2(Error("timeout")), remaining);
+              })
+            ]);
+          }
+          const result = await operation();
+          lastWrite = started;
+          return result;
+        } catch (error) {
+          if (kind === "create" || error.message !== "denied" && !(read && error.message === "stopped"))
+            throw error;
+          const remaining = deadline - performance.now();
+          if (remaining <= 0) throw error;
+          if (started === generation) {
+            reconnecting?.();
+            if (!await wait(remaining)) throw error;
+          }
+        } finally {
+          clearTimeout(timer);
+        }
+      }
     }
     return {
       refreshed(surface, startsWithList) {
-        watchesStorage ??= surface === "side" || surface === "panel" && startsWithList;
         generation++;
-        resume?.();
+        watchesStorage ??= surface === "side" || surface === "panel" && startsWithList;
+        for (const finish of waiting) finish(true);
       },
-      async save(writeLatest) {
-        if (!watchesStorage) return writeLatest();
-        const deadline = performance.now() + 1e4;
-        if (lastWrite === generation) await wait(1e4);
-        lastWrite = -1;
-        for (; ; ) {
-          const started = generation;
-          try {
-            const result = await writeLatest();
-            lastWrite = started;
-            return result;
-          } catch (error) {
-            const remaining = deadline - performance.now();
-            if (error.message !== "denied" || remaining <= 0) throw error;
-            if (started === generation && !await wait(remaining)) throw error;
-          }
-        }
-      }
+      save: (writeLatest) => run("save", writeLatest),
+      create: (writeOnce) => run("create", writeOnce),
+      read: (readTarget, reconnecting) => run("read", readTarget, reconnecting)
     };
   }
 
@@ -266187,7 +266212,8 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
     const saves = saveOnRefresh();
     let projects = [], boards = [], projectId, board, scene, api, received = false, serial = 0, signature;
     let baseline = /* @__PURE__ */ new Map(), secondary;
-    let dirty = false, saving, blocked = false, busy = false, timer, toastTimer, alert, dialog, version = 0, pointer = false;
+    let dirty = false, saving, blocked = false, busy = false, opening, timer, toastTimer, alert, dialog, version = 0, pointer = false;
+    const locked = () => busy || !!opening;
     const localized = () => ({
       conflict: tr3(
         "白板已在别处修改。当前草稿尚未保存，可另存一份或重新读取。",
@@ -266215,7 +266241,6 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
       ),
       bad_file: tr3("无法导入，请选择有效的 .excalidraw 文件。", "Select a valid .excalidraw file."),
       empty: tr3("请先在白板上添加内容。", "Add something to the board first."),
-      missing: tr3("这张白板已删除，请选择其他白板。", "This board was deleted. Choose another board."),
       failed: tr3("操作未完成，请重试。", "Could not complete this action. Try again."),
       save: tr3("未能保存。请重试或导出备份。", "Not saved. Retry or export a backup.")
     });
@@ -266246,9 +266271,9 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
       render();
     };
     async function listBoards() {
-      if (!await flush()) return;
+      if (locked() || !await flush()) return;
       try {
-        const data = await call("list_boards");
+        const data = await saves.read(() => call("list_boards"));
         await receive(data);
         show("list");
       } catch (e16) {
@@ -266261,6 +266286,7 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
     }
     function choose(next) {
       clearTimeout(timer);
+      opening = null;
       board = next?.board;
       scene = next?.scene;
       baseline = revisions(scene?.elements || []);
@@ -266275,25 +266301,45 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
     function syncIndex(data) {
       projects = data.projects;
       boards = data.boards;
+      if (board) return;
       projectId = data.projectId ?? projects.find((p10) => p10.id === projectId)?.id ?? boards[0]?.projectId ?? projects[0]?.id;
     }
     const listed = () => boards.filter((b8) => b8.projectId === projectId);
     async function reload(target, force = false) {
-      if (!force && !await flush()) return;
+      if (opening || busy && !force) return;
       const ticket = ++serial;
       busy = true;
       render();
       try {
-        const data = target ? await call("open_board", { id: target.id, projectId: target.projectId ?? projectId }) : null;
-        if (ticket !== serial || !force && dirty) return;
+        if (!force && !await flush()) return;
+        if (!target) return choose(null);
+        const request2 = { id: target.id, projectId: target.projectId ?? projectId };
+        const data = await saves.read(
+          () => call("open_board", request2),
+          () => {
+            dialog = null;
+            opening = {
+              message: tr3(
+                "正在重新连接，随后打开「" + target.title + "」。",
+                "Reconnecting to open “" + target.title + "”…"
+              )
+            };
+            render();
+          }
+        );
+        if (ticket !== serial) return;
+        if (data.board?.id !== request2.id || data.projectId !== request2.projectId || !force && dirty)
+          throw Error("mismatch");
         alert = null;
         secondary = null;
-        if (data?.missing) {
-          choose(null);
-          notice("missing");
-        } else choose(data);
-      } catch (e16) {
-        notice(e16.message);
+        choose(data);
+      } catch {
+        if (ticket !== serial) return;
+        dialog = null;
+        opening = {
+          message: tr3("未能打开「" + target.title + "」。", "Could not open “" + target.title + "”."),
+          retry: () => reload(target, force)
+        };
       } finally {
         if (ticket === serial) {
           busy = false;
@@ -266303,7 +266349,8 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
     }
     async function receive(data) {
       if (data.preview) {
-        const index2 = await call("list_boards");
+        if (locked()) return;
+        const index2 = await saves.read(() => call("list_boards"));
         syncIndex(index2);
         received = true;
         return reload({ ...data.board, projectId: data.projectId });
@@ -266312,9 +266359,9 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
       const first = !received;
       received = true;
       syncIndex(data);
-      if (first || !board && !busy && !dialog) return reload(listed()[0]);
+      if (!locked() && (first || !board && !dialog)) return reload(listed()[0]);
       const current = boards.find((b8) => b8.id === board?.id && b8.projectId === projectId);
-      if (!busy && !saving && !dirty && board && (!current || current.revision > board.revision))
+      if (!locked() && !saving && !dirty && board && (!current || current.revision > board.revision))
         return reload(current);
       render();
     }
@@ -266325,17 +266372,19 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
         return dirty && !blocked ? flush() : !dirty;
       }
       if (!dirty) return true;
-      if (blocked || !api) return false;
+      if (blocked || opening || !api) return false;
+      const target = { id: board.id, expectedRevision: board.revision, projectId };
+      const editor = api;
       saving = saves.save(async () => {
-        const snap = sceneOf(api);
+        const view = document.getElementById("board");
+        if (opening || api !== editor || view?.dataset.boardId !== target.id || view.dataset.projectId !== target.projectId || board?.id !== target.id || projectId !== target.projectId)
+          throw Error("conflict");
+        const snap = sceneOf(editor);
         if (snap.elements.some((e16) => !allowed(e16))) throw Error("unsupported");
         if (bytes(JSON.stringify(snap)) > MAX) throw Error("resource_limit");
         const sent = signature, current = revisions(snap.elements), delta = diffScene(snap, baseline);
-        const data = await saveScene(
-          call,
-          { id: board.id, expectedRevision: board.revision, projectId },
-          delta
-        );
+        const data = await saveScene(call, target, delta);
+        if (data.board?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
         baseline = current;
         board = data.board;
         boards = [{ ...board, projectId }, ...boards.filter((b8) => b8.id !== board.id)];
@@ -266356,7 +266405,7 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
       return dirty && !blocked ? flush() : !dirty;
     }
     function change(elements, state) {
-      if (!api || state.isLoading || state.editingTextElement || state.newElement || pointer) return;
+      if (opening || !api || state.isLoading || state.editingTextElement || state.newElement || pointer) return;
       const next = fingerprint(elements, state);
       if (!signature) {
         signature = next;
@@ -266375,34 +266424,43 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
     }
     async function action(kind, target, title, importScene) {
       const copy = kind === "copy";
-      if (!projectId || busy || !copy && !await flush()) {
-        close();
-        return;
-      }
+      if (!projectId || locked()) return;
       busy = true;
       close();
       try {
+        if (!copy && !await flush()) return;
         const payload = { projectId };
         if (target) Object.assign(payload, { id: target.id, expectedRevision: target.revision });
         if (title) payload.title = title;
-        if (importScene) {
-          if (bytes(JSON.stringify(importScene)) > MAX) throw Error("resource_limit");
-        }
-        const data = importScene ? await saveScene(call, payload, importScene) : await call(kind === "delete" ? "delete_board" : "save_board", payload);
-        if (copy) {
+        if (kind === "new" || copy) {
+          if (importScene && bytes(JSON.stringify(importScene)) > MAX) throw Error("resource_limit");
+          const data2 = await saves.create(
+            () => importScene ? saveScene(call, payload, importScene) : call("save_board", payload)
+          );
+          boards = [
+            { ...data2.board, projectId: data2.projectId },
+            ...boards.filter((b8) => b8.id !== data2.board.id)
+          ];
           alert = null;
           secondary = null;
-          dirty = false;
-          blocked = false;
+          choose({ ...data2, scene: importScene ?? { elements: [], background: "#ffffff" } });
+          return;
         }
-        syncIndex(await call("list_boards"));
+        const data = await call(kind === "delete" ? "delete_board" : "save_board", payload);
+        syncIndex(await saves.read(() => call("list_boards")));
         if (kind === "delete") {
           if (board?.id === target.id) await reload(listed()[0], true);
-        } else if (kind === "rename") {
-          if (board?.id === target.id) board = data.board;
-        } else await reload({ ...data.board, projectId }, true);
+        } else if (kind === "rename" && board?.id === target.id) board = data.board;
       } catch (e16) {
-        notice(e16.message);
+        if (kind === "new" && !importScene && e16.message !== "resource_limit") {
+          opening = {
+            message: tr3(
+              "未能确认「" + title + "」是否创建成功，请先检查列表。",
+              "Creation of “" + title + "” was not confirmed. Check the list first."
+            ),
+            retry: () => action(kind, target, title)
+          };
+        } else notice(e16.message);
       } finally {
         busy = false;
         render();
@@ -266483,7 +266541,7 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
           e16.preventDefault();
           e16.stopImmediatePropagation();
           if (mod && key === "s") flush();
-          if (mod && key === "o") document.getElementById("file")?.click();
+          if (mod && !locked() && key === "o") document.getElementById("file")?.click();
         }
       },
       true
@@ -266548,9 +266606,9 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
           onChange: async (e16) => {
             const id3 = e16.target.value;
             if (await flush()) {
-              projectId = id3;
-              await reload(listed()[0]);
-              render();
+              const first = boards.find((b8) => b8.projectId === id3);
+              if (!first) projectId = id3;
+              await reload(first);
             } else close();
           }
         },
@@ -266611,7 +266669,7 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
       ), /* @__PURE__ */ import_react124.default.createElement("div", { className: "actions" }, /* @__PURE__ */ import_react124.default.createElement(Button, { onClick: close }, tr3("取消", "Cancel")), /* @__PURE__ */ import_react124.default.createElement(Button, { className: "primary", disabled: !title.trim(), onClick: done }, tr3("确定", "Confirm")))));
     }
     function Board() {
-      const status = blocked ? tr3("未保存", "Unsaved") : dirty || saving ? tr3("正在保存", "Saving") : tr3("已保存", "Saved");
+      const status = opening ? "" : blocked ? tr3("未保存", "Unsaved") : dirty || saving ? tr3("正在保存", "Saving") : tr3("已保存", "Saved");
       return /* @__PURE__ */ import_react124.default.createElement(import_react124.default.Fragment, null, /* @__PURE__ */ import_react124.default.createElement(
         "input",
         {
@@ -266629,29 +266687,56 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
         {
           className: "choose",
           label: tr3("切换白板", "Switch board"),
-          disabled: busy || !received,
+          disabled: locked() || !received,
           onClick: listBoards
         },
         /* @__PURE__ */ import_react124.default.createElement("span", null, board?.title || tr3("项目白板", "Project boards")),
         /* @__PURE__ */ import_react124.default.createElement(Icon, { name: "down" })
-      ), /* @__PURE__ */ import_react124.default.createElement("div", { className: blocked ? "status unsaved" : "status", role: "status", title: status }, board && /* @__PURE__ */ import_react124.default.createElement(import_react124.default.Fragment, null, /* @__PURE__ */ import_react124.default.createElement(Icon, { name: blocked ? "alert" : dirty || saving ? "saving" : "done" }), /* @__PURE__ */ import_react124.default.createElement("span", null, status))), /* @__PURE__ */ import_react124.default.createElement(
+      ), /* @__PURE__ */ import_react124.default.createElement("div", { className: blocked ? "status unsaved" : "status", role: "status", title: status }, board && !opening && /* @__PURE__ */ import_react124.default.createElement(import_react124.default.Fragment, null, /* @__PURE__ */ import_react124.default.createElement(Icon, { name: blocked ? "alert" : dirty || saving ? "saving" : "done" }), /* @__PURE__ */ import_react124.default.createElement("span", null, status))), /* @__PURE__ */ import_react124.default.createElement(
         Button,
         {
           icon: "add",
           label: tr3("新建白板", "New board"),
-          disabled: !projectId || busy,
+          disabled: !projectId || locked(),
           onClick: () => show("new")
         }
-      ), /* @__PURE__ */ import_react124.default.createElement(Button, { icon: "fit", label: tr3("显示全部", "Fit drawing"), disabled: !board, onClick: fit }), /* @__PURE__ */ import_react124.default.createElement(
+      ), /* @__PURE__ */ import_react124.default.createElement(
+        Button,
+        {
+          icon: "fit",
+          label: tr3("显示全部", "Fit drawing"),
+          disabled: locked() || !board,
+          onClick: fit
+        }
+      ), /* @__PURE__ */ import_react124.default.createElement(
         Button,
         {
           icon: "download",
           label: tr3("导出白板", "Export board"),
-          disabled: !board,
+          disabled: locked() || !board,
           onClick: () => show("export")
         },
         /* @__PURE__ */ import_react124.default.createElement("span", { className: "optional" }, tr3("导出", "Export"))
-      )), alert && /* @__PURE__ */ import_react124.default.createElement("div", { className: "alert", role: "alert" }, /* @__PURE__ */ import_react124.default.createElement("span", null, localized()[alert] || localized().failed), blocked && alert === "conflict" && /* @__PURE__ */ import_react124.default.createElement(import_react124.default.Fragment, null, /* @__PURE__ */ import_react124.default.createElement(
+      )), opening && /* @__PURE__ */ import_react124.default.createElement("div", { className: "alert", role: "alert" }, /* @__PURE__ */ import_react124.default.createElement("span", null, opening.message), opening.retry && /* @__PURE__ */ import_react124.default.createElement(import_react124.default.Fragment, null, /* @__PURE__ */ import_react124.default.createElement(
+        Button,
+        {
+          onClick: () => {
+            const retry = opening.retry;
+            opening = null;
+            retry();
+          }
+        },
+        tr3("重试", "Retry")
+      ), /* @__PURE__ */ import_react124.default.createElement(
+        Button,
+        {
+          onClick: () => {
+            opening = null;
+            render();
+          }
+        },
+        board ? tr3("返回原文稿", "Return to previous document") : tr3("返回", "Back")
+      ))), !opening && alert && /* @__PURE__ */ import_react124.default.createElement("div", { className: "alert", role: "alert" }, /* @__PURE__ */ import_react124.default.createElement("span", null, localized()[alert] || localized().failed), blocked && alert === "conflict" && /* @__PURE__ */ import_react124.default.createElement(import_react124.default.Fragment, null, /* @__PURE__ */ import_react124.default.createElement(
         Button,
         {
           onClick: () => action("copy", null, board.title.slice(0, 110) + tr3(" 副本", " copy"), sceneOf(api))
@@ -266676,34 +266761,45 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
             render();
           }
         }
-      )), secondary && /* @__PURE__ */ import_react124.default.createElement("div", { className: "alert", role: "alert" }, localized()[secondary] || localized().failed), board ? /* @__PURE__ */ import_react124.default.createElement("section", { id: "board", style: { pointerEvents: busy ? "none" : "auto" } }, /* @__PURE__ */ import_react124.default.createElement("div", { className: "mobileZoom" }, /* @__PURE__ */ import_react124.default.createElement(Button, { label: tr3("缩小", "Zoom out"), icon: "zoomOut", onClick: () => zoom(0.75) }), /* @__PURE__ */ import_react124.default.createElement(Button, { label: tr3("放大", "Zoom in"), icon: "zoomIn", onClick: () => zoom(4 / 3) })), /* @__PURE__ */ import_react124.default.createElement(
-        IM,
+      )), !opening && secondary && /* @__PURE__ */ import_react124.default.createElement("div", { className: "alert", role: "alert" }, localized()[secondary] || localized().failed), board ? /* @__PURE__ */ import_react124.default.createElement(
+        "section",
         {
-          key: version,
-          excalidrawAPI: attach,
-          onChange: change,
-          theme: getContext().theme,
-          langCode: tr3("zh-CN", "en"),
-          UIOptions: options,
-          aiEnabled: false,
-          validateEmbeddable: false,
-          onLinkOpen: (_8, ev2) => ev2.preventDefault(),
-          onPaste: (data) => {
-            if (Object.keys(data.files || {}).length || data.elements?.some((e16) => !allowed(e16)) || data.text?.trim().startsWith("<svg")) {
-              notice("unsupported");
-              return false;
-            }
-            return true;
-          },
-          initialData: {
-            elements: scene.elements,
-            appState: { viewBackgroundColor: scene.background, currentItemFontFamily: 5 },
-            scrollToContent: true
-          }
+          id: "board",
+          "data-board-id": board.id,
+          "data-project-id": projectId,
+          inert: locked() ? "" : void 0,
+          style: { pointerEvents: locked() ? "none" : "auto" }
         },
-        /* @__PURE__ */ import_react124.default.createElement(ft2, null, /* @__PURE__ */ import_react124.default.createElement(ft2.DefaultItems.ChangeCanvasBackground, null)),
-        /* @__PURE__ */ import_react124.default.createElement(sM, null, /* @__PURE__ */ import_react124.default.createElement(sM.Center, null, /* @__PURE__ */ import_react124.default.createElement(sM.Center.Heading, null, tr3("选择画笔或图形开始绘制", "Choose a tool to start drawing"))))
-      )) : /* @__PURE__ */ import_react124.default.createElement("div", { className: "empty" }, /* @__PURE__ */ import_react124.default.createElement(Icon, { name: "board" }), /* @__PURE__ */ import_react124.default.createElement("h2", null, !received || busy ? tr3("正在打开…", "Opening…") : projectId ? tr3("此项目暂无白板", "No boards in this project") : tr3("请先创建项目", "Create a project first")), projectId && !busy && /* @__PURE__ */ import_react124.default.createElement(import_react124.default.Fragment, null, /* @__PURE__ */ import_react124.default.createElement("p", null, projects.find((p10) => p10.id === projectId)?.title), /* @__PURE__ */ import_react124.default.createElement("div", null, /* @__PURE__ */ import_react124.default.createElement(Button, { icon: "upload", onClick: () => document.getElementById("file").click() }, tr3("导入", "Import")), /* @__PURE__ */ import_react124.default.createElement(Button, { className: "primary", icon: "add", onClick: () => show("new") }, tr3("新建白板", "New board"))))), dialog && /* @__PURE__ */ import_react124.default.createElement(BoardDialog, { key: dialog.kind }));
+        /* @__PURE__ */ import_react124.default.createElement("div", { className: "mobileZoom" }, /* @__PURE__ */ import_react124.default.createElement(Button, { label: tr3("缩小", "Zoom out"), icon: "zoomOut", onClick: () => zoom(0.75) }), /* @__PURE__ */ import_react124.default.createElement(Button, { label: tr3("放大", "Zoom in"), icon: "zoomIn", onClick: () => zoom(4 / 3) })),
+        /* @__PURE__ */ import_react124.default.createElement(
+          IM,
+          {
+            key: version,
+            excalidrawAPI: attach,
+            onChange: change,
+            theme: getContext().theme,
+            langCode: tr3("zh-CN", "en"),
+            UIOptions: options,
+            aiEnabled: false,
+            validateEmbeddable: false,
+            onLinkOpen: (_8, ev2) => ev2.preventDefault(),
+            onPaste: (data) => {
+              if (Object.keys(data.files || {}).length || data.elements?.some((e16) => !allowed(e16)) || data.text?.trim().startsWith("<svg")) {
+                notice("unsupported");
+                return false;
+              }
+              return true;
+            },
+            initialData: {
+              elements: scene.elements,
+              appState: { viewBackgroundColor: scene.background, currentItemFontFamily: 5 },
+              scrollToContent: true
+            }
+          },
+          /* @__PURE__ */ import_react124.default.createElement(ft2, null, /* @__PURE__ */ import_react124.default.createElement(ft2.DefaultItems.ChangeCanvasBackground, null)),
+          /* @__PURE__ */ import_react124.default.createElement(sM, null, /* @__PURE__ */ import_react124.default.createElement(sM.Center, null, /* @__PURE__ */ import_react124.default.createElement(sM.Center.Heading, null, tr3("选择画笔或图形开始绘制", "Choose a tool to start drawing"))))
+        )
+      ) : /* @__PURE__ */ import_react124.default.createElement("div", { className: "empty" }, /* @__PURE__ */ import_react124.default.createElement(Icon, { name: "board" }), /* @__PURE__ */ import_react124.default.createElement("h2", null, !received || busy ? tr3("正在打开…", "Opening…") : projectId ? tr3("此项目暂无白板", "No boards in this project") : tr3("请先创建项目", "Create a project first")), projectId && !locked() && /* @__PURE__ */ import_react124.default.createElement(import_react124.default.Fragment, null, /* @__PURE__ */ import_react124.default.createElement("p", null, projects.find((p10) => p10.id === projectId)?.title), /* @__PURE__ */ import_react124.default.createElement("div", null, /* @__PURE__ */ import_react124.default.createElement(Button, { icon: "upload", onClick: () => document.getElementById("file").click() }, tr3("导入", "Import")), /* @__PURE__ */ import_react124.default.createElement(Button, { className: "primary", icon: "add", onClick: () => show("new") }, tr3("新建白板", "New board"))))), dialog && /* @__PURE__ */ import_react124.default.createElement(BoardDialog, { key: dialog.kind }));
     }
     render();
     return {
@@ -269047,7 +269143,7 @@ TTD mermaid definition render errror: ${M.message}`, "color: yellow"), le2("ai",
     window.addEventListener("resize", fit);
   }
   request("ui/initialize", {
-    appInfo: { name: "Excalidraw Whiteboard", version: "1.0.1" },
+    appInfo: { name: "Excalidraw Whiteboard", version: "1.0.2" },
     appCapabilities: {},
     protocolVersion: "2026-01-26"
   }).then(({ hostContext }) => {
