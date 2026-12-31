@@ -19,6 +19,8 @@
 
 「VibeBoss」的名称和图标不在 MIT 许可范围内，见[名称与品牌说明](https://github.com/AKin-lvyifang/vibeboss/blob/main/TRADEMARK.md)。
 
+插件里的第三方名称和图标归各自权利人所有，说明见主仓 [TRADEMARK.md](https://github.com/AKin-lvyifang/vibeboss/blob/main/TRADEMARK.md)。
+
 ---
 
 ## Publish your own plugin
@@ -37,3 +39,5 @@ Browse and install plugins in the [VibeBoss](https://github.com/AKin-lvyifang/vi
 | `market/about.md`, `market/about.en.md` | Write the full description in Chinese and English, respectively. |
 | `market/icon.png`, `market/screenshots/` | A PNG icon and 1–10 static screenshots (PNG, JPEG or WebP). |
 | `LICENSE` | Full MIT or Apache-2.0 license text. |
+
+Third-party names and icons in plugins belong to their respective owners. See [TRADEMARK.md](https://github.com/AKin-lvyifang/vibeboss/blob/main/TRADEMARK.md) in the main repository.
