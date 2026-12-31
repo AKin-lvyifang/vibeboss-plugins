@@ -335,11 +335,82 @@ select:focus-visible {
     let generation = 0;
     let lastWrite = -1;
     const waiting = /* @__PURE__ */ new Set();
+    const timers = /* @__PURE__ */ new Set();
+    let online, wake2, offlineAt, paused = 0, uncertain;
+    const now2 = () => (offlineAt ?? performance.now()) - paused;
+    function timeout2(fn, ms) {
+      const expires = now2() + ms;
+      let handle;
+      const resume = () => {
+        clearTimeout(handle);
+        if (offlineAt === void 0)
+          handle = setTimeout(() => {
+            timers.delete(resume);
+            fn();
+          }, expires - now2());
+      };
+      timers.add(resume);
+      resume();
+      return () => {
+        timers.delete(resume);
+        clearTimeout(handle);
+      };
+    }
+    function connection(method) {
+      if (method === "ui/notifications/vibeboss-disconnected" && offlineAt === void 0) {
+        offlineAt = performance.now();
+        online = new Promise((resolve) => {
+          wake2 = resolve;
+        });
+      } else if (method === "ui/notifications/vibeboss-reconnected" && offlineAt !== void 0) {
+        paused += performance.now() - offlineAt;
+        offlineAt = void 0;
+        wake2();
+        online = wake2 = void 0;
+      } else return false;
+      for (const resume of timers) resume();
+      return true;
+    }
+    async function update({ target, read, write, matches, accept }) {
+      const { id: id2, projectId, expectedRevision } = target;
+      if (uncertain) {
+        const previous = uncertain;
+        if (previous.id === id2 && previous.projectId === projectId && previous.expectedRevision === expectedRevision) {
+          const data2 = await read({ id: id2, projectId });
+          const item = data2.doc ?? data2.board;
+          if (data2.missing) throw Error("conflict");
+          if (item?.id !== id2 || data2.projectId !== projectId || !Number.isInteger(item.revision))
+            throw Error("read");
+          if (item.revision !== expectedRevision) {
+            if (item.revision < expectedRevision || !previous.matches(data2)) throw Error("conflict");
+            uncertain = void 0;
+            return previous.accept(data2);
+          }
+        }
+        uncertain = void 0;
+      }
+      uncertain = { ...target, matches, accept };
+      const data = await write();
+      accept(data);
+      uncertain = void 0;
+    }
+    async function save(operation) {
+      return run("save", async () => {
+        for (; ; ) {
+          try {
+            return await operation();
+          } catch (error) {
+            if (!online || !uncertain) throw error;
+            await online;
+          }
+        }
+      });
+    }
     function wait(ms) {
       return new Promise((resolve) => {
-        const timer2 = setTimeout(() => finish(false), ms);
+        const cancel = timeout2(() => finish(false), ms);
         function finish(refreshed) {
-          clearTimeout(timer2);
+          cancel();
           waiting.delete(finish);
           resolve(refreshed);
         }
@@ -348,7 +419,7 @@ select:focus-visible {
     }
     async function run(kind, operation, reconnecting) {
       const read = kind === "read";
-      const deadline = performance.now() + MAX_WAIT;
+      const deadline = now2() + MAX_WAIT;
       if (!read) {
         if (!watchesStorage) return operation();
         if (lastWrite === generation) await wait(MAX_WAIT);
@@ -356,15 +427,15 @@ select:focus-visible {
       }
       for (; ; ) {
         const started = generation;
-        let timer2;
+        let cancel;
         try {
           if (read) {
-            const remaining = deadline - performance.now();
+            const remaining = deadline - now2();
             if (remaining <= 0) throw Error("timeout");
             return await Promise.race([
               operation(),
               new Promise((_2, reject) => {
-                timer2 = setTimeout(() => reject(Error("timeout")), remaining);
+                cancel = timeout2(() => reject(Error("timeout")), remaining);
               })
             ]);
           }
@@ -374,24 +445,30 @@ select:focus-visible {
         } catch (error) {
           if (kind === "create" || error.message !== "denied" && !(read && error.message === "stopped"))
             throw error;
-          const remaining = deadline - performance.now();
+          const remaining = deadline - now2();
           if (remaining <= 0) throw error;
           if (started === generation) {
             reconnecting?.();
             if (!await wait(remaining)) throw error;
           }
         } finally {
-          clearTimeout(timer2);
+          cancel?.();
         }
       }
     }
     return {
+      connection,
+      timeout: timeout2,
+      update,
+      forget() {
+        uncertain = void 0;
+      },
       refreshed(surface, startsWithList) {
         generation++;
         watchesStorage ??= surface === "side" || surface === "panel" && startsWithList;
         for (const finish of waiting) finish(true);
       },
-      save: (writeLatest) => run("save", writeLatest),
+      save,
       create: (writeOnce) => run("create", writeOnce),
       read: (readTarget, reconnecting) => run("read", readTarget, reconnecting)
     };
@@ -410,11 +487,11 @@ select:focus-visible {
     function request(method, params) {
       return new Promise((resolve, reject) => {
         const key = ++seq;
-        const timer3 = setTimeout(() => {
+        const cancel = saves.timeout(() => {
           pending.delete(key);
           reject(Error("timeout"));
         }, 6e4);
-        pending.set(key, { resolve, reject, timer: timer3 });
+        pending.set(key, { resolve, reject, cancel });
         post({ id: key, method, params });
       });
     }
@@ -512,6 +589,7 @@ select:focus-visible {
     function show(item, content = "") {
       clearTimeout(timer2);
       message = opening = null;
+      saves.forget();
       doc = item;
       source.dataset.documentId = item?.id ?? "";
       source.dataset.projectId = project ?? "";
@@ -597,10 +675,17 @@ select:focus-visible {
           throw Error("conflict");
         const text = source.value;
         if (new TextEncoder().encode(JSON.stringify(text)).length > 200 * 1024) throw Error("resource_limit");
-        const data = await call("update", { ...target, source: text });
-        if (data.doc?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
-        doc = data.doc;
-        dirty = source.value !== text;
+        await saves.update({
+          target,
+          read: (key) => call("read", key),
+          write: () => call("update", { ...target, source: text }),
+          matches: (data) => data.source === text,
+          accept(data) {
+            if (data.doc?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
+            doc = data.doc;
+            dirty = source.value !== text;
+          }
+        });
       }).catch((e) => {
         issue = e.message === "conflict" || e.message === "changed" ? "conflict" : e.message === "resource_limit" ? "limit" : "save";
       }).finally(() => {
@@ -791,9 +876,19 @@ select:focus-visible {
         draw();
       }
     }
+    async function resume() {
+      if (dirty && issue === "save") {
+        issue = null;
+        await flush();
+      }
+    }
     addEventListener("message", (e) => {
       if (e.source !== parent || e.data?.jsonrpc !== "2.0") return;
       const { id: key, method, params, result, error } = e.data;
+      if (saves.connection(method)) {
+        if (method === "ui/notifications/vibeboss-reconnected") void resume();
+        return;
+      }
       if (method === "ui/resource-teardown") return post({ id: key, result: {} });
       if (method === "ui/notifications/host-context-changed") return setup(params);
       if (method === "ui/notifications/tool-result")
@@ -801,14 +896,14 @@ select:focus-visible {
           () => notify(t("加载失败，请重新打开。", "Could not load. Reopen to retry."))
         );
       if (!pending.has(key)) return;
-      const { resolve, reject, timer: timer3 } = pending.get(key);
-      clearTimeout(timer3);
+      const { resolve, reject, cancel } = pending.get(key);
+      cancel();
       pending.delete(key);
       if (error || result?.isError) reject(Error(error?.message ?? "refused"));
       else resolve(result);
     });
     request("ui/initialize", {
-      appInfo: { name: config.name, version: "1.0.1" },
+      appInfo: { name: config.name, version: "1.0.2" },
       appCapabilities: {},
       protocolVersion: "2026-01-26"
     }).then((r) => {
