@@ -1,3 +1,4 @@
+import { saveOnRefresh } from "../save-refresh.js";
 import { diffScene, revisions, saveScene } from "./transport.js";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -160,6 +161,7 @@ const options = {
 };
 window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
   const root = createRoot(app);
+  const saves = saveOnRefresh();
   let projects = [],
     boards = [],
     projectId,
@@ -325,23 +327,14 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
     }
     if (!dirty) return true;
     if (blocked || !api) return false;
-    const snap = sceneOf(api);
-    if (snap.elements.some((e) => !allowed(e))) {
-      blocked = true;
-      notice("unsupported", true);
-      return false;
-    }
-    const raw = JSON.stringify(snap);
-    if (bytes(raw) > MAX) {
-      blocked = true;
-      notice("resource_limit", true);
-      return false;
-    }
-    const sent = signature,
-      current = revisions(snap.elements),
-      delta = diffScene(snap, baseline);
-    saving = (async () => {
-      try {
+    saving = saves
+      .save(async () => {
+        const snap = sceneOf(api);
+        if (snap.elements.some((e) => !allowed(e))) throw Error("unsupported");
+        if (bytes(JSON.stringify(snap)) > MAX) throw Error("resource_limit");
+        const sent = signature,
+          current = revisions(snap.elements),
+          delta = diffScene(snap, baseline);
         const data = await saveScene(
           call,
           { id: board.id, expectedRevision: board.revision, projectId },
@@ -352,21 +345,22 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
         boards = [{ ...board, projectId }, ...boards.filter((b) => b.id !== board.id)];
         dirty = signature !== sent;
         alert = null;
-      } catch (e) {
+      })
+      .catch((e) => {
         blocked = true;
         notice(
           ["conflict", "changed"].includes(e.message)
             ? "conflict"
-            : e.message === "resource_limit"
-              ? "resource_limit"
+            : ["resource_limit", "unsupported"].includes(e.message)
+              ? e.message
               : "save",
           true,
         );
-      } finally {
+      })
+      .finally(() => {
         saving = null;
         render();
-      }
-    })();
+      });
     render();
     await saving;
     return dirty && !blocked ? flush() : !dirty;
@@ -856,5 +850,11 @@ window.createWhiteboard = ({ app, call, request, tr, getContext }) => {
     );
   }
   render();
-  return { receive: (data) => receive(data).catch((e) => notice(e.message)), context: render };
+  return {
+    receive(data) {
+      saves.refreshed(getContext().surface, Array.isArray(data.boards));
+      return receive(data).catch((e) => notice(e.message));
+    },
+    context: render,
+  };
 };
