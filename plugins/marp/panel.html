@@ -127,6 +127,7 @@ select:focus-visible {
   font-size: 13px;
 }
 #warning span {
+  overflow-wrap: anywhere;
   flex: 1 1 200px;
 }
 #warning button {
@@ -425,7 +426,7 @@ select:focus-visible {
     <div id="options"></div>
     <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span></span></button>
   </header>
-  <aside id="warning" hidden role="alert"><span></span><button id="retry"></button><button id="copy"></button><button id="reload"></button></aside>
+  <aside id="warning" hidden role="alert"><span></span><button id="retry"></button><button id="back" hidden></button><button id="copy"></button><button id="reload"></button></aside>
   <div id="empty" hidden><strong></strong><button id="create"></button></div>
   <div id="body" hidden><textarea id="source" spellcheck="false" hidden></textarea><div id="viewer"></div></div>
   <dialog id="popup"><header><strong></strong><button id="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div id="items"></div></dialog>
@@ -23752,46 +23753,71 @@ video::-webkit-media-controls {
   });
 
   // ../save-refresh.js
+  var MAX_WAIT = 1e4;
   function saveOnRefresh() {
     let watchesStorage;
     let generation = 0;
     let lastWrite = -1;
-    let resume;
+    const waiting = /* @__PURE__ */ new Set();
     function wait(ms) {
       return new Promise((resolve) => {
         const timer = setTimeout(() => finish(false), ms);
         function finish(refreshed) {
           clearTimeout(timer);
-          resume = void 0;
+          waiting.delete(finish);
           resolve(refreshed);
         }
-        resume = () => finish(true);
+        waiting.add(finish);
       });
+    }
+    async function run(kind, operation, reconnecting) {
+      const read = kind === "read";
+      const deadline = performance.now() + MAX_WAIT;
+      if (!read) {
+        if (!watchesStorage) return operation();
+        if (lastWrite === generation) await wait(MAX_WAIT);
+        lastWrite = -1;
+      }
+      for (; ; ) {
+        const started = generation;
+        let timer;
+        try {
+          if (read) {
+            const remaining = deadline - performance.now();
+            if (remaining <= 0) throw Error("timeout");
+            return await Promise.race([
+              operation(),
+              new Promise((_2, reject) => {
+                timer = setTimeout(() => reject(Error("timeout")), remaining);
+              })
+            ]);
+          }
+          const result = await operation();
+          lastWrite = started;
+          return result;
+        } catch (error) {
+          if (kind === "create" || error.message !== "denied" && !(read && error.message === "stopped"))
+            throw error;
+          const remaining = deadline - performance.now();
+          if (remaining <= 0) throw error;
+          if (started === generation) {
+            reconnecting?.();
+            if (!await wait(remaining)) throw error;
+          }
+        } finally {
+          clearTimeout(timer);
+        }
+      }
     }
     return {
       refreshed(surface, startsWithList) {
-        watchesStorage ??= surface === "side" || surface === "panel" && startsWithList;
         generation++;
-        resume?.();
+        watchesStorage ??= surface === "side" || surface === "panel" && startsWithList;
+        for (const finish of waiting) finish(true);
       },
-      async save(writeLatest) {
-        if (!watchesStorage) return writeLatest();
-        const deadline = performance.now() + 1e4;
-        if (lastWrite === generation) await wait(1e4);
-        lastWrite = -1;
-        for (; ; ) {
-          const started = generation;
-          try {
-            const result = await writeLatest();
-            lastWrite = started;
-            return result;
-          } catch (error) {
-            const remaining = deadline - performance.now();
-            if (error.message !== "denied" || remaining <= 0) throw error;
-            if (started === generation && !await wait(remaining)) throw error;
-          }
-        }
-      }
+      save: (writeLatest) => run("save", writeLatest),
+      create: (writeOnce) => run("create", writeOnce),
+      read: (readTarget, reconnecting) => run("read", readTarget, reconnecting)
     };
   }
 
@@ -23817,7 +23843,7 @@ video::-webkit-media-controls {
       });
     }
     const call = async (name, input = {}) => (await request("tools/call", { name, arguments: input })).structuredContent;
-    let doc, project, documents = [], projects = [], viewer, busy = false, dirty = false, issue, timer, saving, editing = false, loading = 0;
+    let doc, project, documents = [], projects = [], viewer, busy = false, opening, message, dirty = false, issue, timer, saving, editing = false;
     const active = () => documents.filter((d) => d.projectId === project);
     const label = (node, name) => {
       node.title = name;
@@ -23830,6 +23856,7 @@ video::-webkit-media-controls {
       return b2;
     };
     const change = (text) => {
+      if (busy || opening) return;
       source.value = text;
       source.dispatchEvent(new Event("input"));
     };
@@ -23842,41 +23869,44 @@ video::-webkit-media-controls {
       label,
       change,
       height: (height) => post({ method: "ui/notifications/size-changed", params: { height } }),
-      alert: (message) => notify(message)
+      alert: (message2) => notify(message2)
     };
-    function notify(message) {
-      if (!issue) {
-        id("warning").hidden = false;
-        id("warning").querySelector("span").textContent = message;
-        clearTimeout(notify.timeout);
-        notify.timeout = setTimeout(() => {
-          if (!issue) id("warning").hidden = true;
-        }, 5e3);
-      }
+    function notify(text) {
+      if (opening || issue) return;
+      clearTimeout(notify.timeout);
+      message = text;
+      status();
+      notify.timeout = setTimeout(() => {
+        message = null;
+        status();
+      }, 5e3);
     }
     function status() {
-      id("saved").textContent = issue ? t4("未保存", "Unsaved") : saving || dirty ? t4("正在保存", "Saving") : doc ? t4("已保存", "Saved") : "";
-      id("saved").classList.toggle("error", Boolean(issue));
-      id("warning").hidden = !issue;
-      id("retry").hidden = issue !== "save";
-      id("copy").hidden = id("reload").hidden = issue !== "conflict";
-      if (issue)
-        id("warning").querySelector("span").textContent = issue === "conflict" ? t4("已在别处修改。可另存草稿或重新读取。", "Changed elsewhere. Save a copy or reload.") : issue === "limit" ? t4("超过 200 KiB，请先导出原文，再拆分内容。", "Over 200 KiB. Export Markdown before splitting.") : t4("未能保存，请重试或导出原文。", "Save failed. Retry or export Markdown.");
+      const failure = opening?.retry;
+      id("saved").textContent = opening ? "" : issue ? t4("未保存", "Unsaved") : saving || dirty ? t4("正在保存", "Saving") : doc ? t4("已保存", "Saved") : "";
+      id("saved").classList.toggle("error", !opening && Boolean(issue));
+      id("warning").hidden = !opening && !issue && !message;
+      id("retry").hidden = opening ? !failure : issue !== "save";
+      id("back").hidden = !failure;
+      id("back").textContent = doc ? t4("返回原文稿", "Return to previous document") : t4("返回", "Back");
+      id("copy").hidden = id("reload").hidden = !!opening || issue !== "conflict";
+      id("warning").querySelector("span").textContent = opening?.message ?? (issue === "conflict" ? t4("已在别处修改。可另存草稿或重新读取。", "Changed elsewhere. Save a copy or reload.") : issue === "limit" ? t4("超过 200 KiB，请先导出原文，再拆分内容。", "Over 200 KiB. Export Markdown before splitting.") : issue ? t4("未能保存，请重试或导出原文。", "Save failed. Retry or export Markdown.") : message || "");
     }
     function controls() {
       const chat = state.surface === "chat";
+      const locked = busy || !!opening;
       id("bar").hidden = chat;
       id("body").hidden = !doc;
       id("empty").hidden = !!doc || chat;
       source.hidden = !editing || chat;
-      source.readOnly = busy;
-      id("options").inert = busy;
+      source.readOnly = locked;
+      id("options").inert = locked;
       id("edit").setAttribute("aria-pressed", editing);
       id("choose").querySelector("span").textContent = doc?.title ?? t4("切换项目", "Projects");
       id("empty").querySelector("strong").textContent = project ? config.empty(t4) : t4("请先创建项目", "Create a project first");
-      for (const key of ["new", "create"]) id(key).disabled = busy || !project;
-      id("choose").disabled = busy;
-      id("edit").disabled = id("export").disabled = !doc;
+      for (const key of ["new", "create"]) id(key).disabled = locked || !project;
+      id("choose").disabled = locked;
+      id("edit").disabled = id("export").disabled = locked || !doc;
       id("new").title = id("create").textContent = config.create(t4);
       label(id("new"), config.create(t4));
       label(id("choose"), config.list(t4));
@@ -23905,7 +23935,10 @@ video::-webkit-media-controls {
     }
     function show(item, content = "") {
       clearTimeout(timer);
+      message = opening = null;
       doc = item;
+      source.dataset.documentId = item?.id ?? "";
+      source.dataset.projectId = project ?? "";
       source.value = content;
       source.setSelectionRange(0, 0);
       source.scrollTop = 0;
@@ -23917,34 +23950,41 @@ video::-webkit-media-controls {
     function index(data) {
       documents = data.documents;
       projects = data.projects;
+      if (doc) return;
       project = data.projectId ?? projects.find((p2) => p2.id === project)?.id ?? documents[0]?.projectId ?? projects[0]?.id;
     }
     async function open(target, force = false) {
-      const ticket = ++loading;
+      if (busy || opening) return;
       busy = true;
       controls();
       try {
         if (!force && !await flush()) return;
-        if (!target) {
-          show(null);
-          return;
-        }
-        const data = await call("read", { id: target.id, projectId: target.projectId ?? project });
-        if (ticket !== loading || !force && dirty) return;
-        if (data.missing) {
-          show(null);
-          notify(t4("文档已不存在。", "Document not found."));
-          return;
-        }
+        if (!target) return show(null);
+        const request2 = { id: target.id, projectId: target.projectId ?? project };
+        const data = await saves.read(
+          () => call("read", request2),
+          () => {
+            opening = {
+              message: t4(
+                "正在重新连接，随后打开「" + target.title + "」。",
+                "Reconnecting to open “" + target.title + "”…"
+              )
+            };
+            controls();
+          }
+        );
+        if (data.doc?.id !== request2.id || data.projectId !== request2.projectId || !force && dirty)
+          throw Error("mismatch");
         project = data.projectId;
         show(data.doc, data.source);
       } catch {
-        notify(t4("读取失败，请重新打开。", "Could not load. Reopen to retry."));
+        opening = {
+          message: t4("未能打开「" + target.title + "」。", "Could not open “" + target.title + "”."),
+          retry: () => open(target, force)
+        };
       } finally {
-        if (ticket === loading) {
-          busy = false;
-          controls();
-        }
+        busy = false;
+        controls();
       }
     }
     async function receive(data) {
@@ -23955,11 +23995,12 @@ video::-webkit-media-controls {
         return;
       }
       if (data.doc) {
-        index(await call("list"));
+        if (busy || opening) return;
+        index(await saves.read(() => call("list")));
         return open({ ...data.doc, projectId: data.projectId });
       }
       index(data);
-      if (!busy && !saving && !dirty) {
+      if (!busy && !opening && !saving && !dirty) {
         if (!doc) return open(active()[0]);
         const next = active().find((d) => d.id === doc.id);
         if (next && next.revision > doc.revision) return open(next);
@@ -23973,17 +24014,15 @@ video::-webkit-media-controls {
         return dirty && !issue ? flush() : !dirty;
       }
       if (!dirty) return true;
-      if (issue) return false;
+      if (issue || opening) return false;
+      const target = { id: doc.id, projectId: project, expectedRevision: doc.revision };
       saving = saves.save(async () => {
+        if (opening || source.dataset.documentId !== target.id || source.dataset.projectId !== target.projectId || doc?.id !== target.id || project !== target.projectId)
+          throw Error("conflict");
         const text = source.value;
-        if (new TextEncoder().encode(JSON.stringify(text)).length > 200 * 1024)
-          throw Error("resource_limit");
-        const data = await call("update", {
-          id: doc.id,
-          projectId: project,
-          expectedRevision: doc.revision,
-          source: text
-        });
+        if (new TextEncoder().encode(JSON.stringify(text)).length > 200 * 1024) throw Error("resource_limit");
+        const data = await call("update", { ...target, source: text });
+        if (data.doc?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
         doc = data.doc;
         dirty = source.value !== text;
       }).catch((e6) => {
@@ -23997,7 +24036,7 @@ video::-webkit-media-controls {
       return dirty && !issue ? flush() : !dirty;
     }
     source.oninput = () => {
-      if (!doc) return;
+      if (!doc || busy || opening) return;
       dirty = true;
       if (issue === "limit") issue = null;
       clearTimeout(timer);
@@ -24009,7 +24048,18 @@ video::-webkit-media-controls {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) void flush();
     });
+    id("back").onclick = () => {
+      if (!opening?.retry || busy) return;
+      opening = null;
+      controls();
+    };
     id("retry").onclick = () => {
+      if (busy) return;
+      if (opening) {
+        const retry = opening.retry;
+        opening = null;
+        return retry?.();
+      }
       issue = null;
       flush();
     };
@@ -24029,15 +24079,24 @@ video::-webkit-media-controls {
       if (e6.target === dialog && e6.clientX < dialog.getBoundingClientRect().left) dialog.close();
     };
     async function create(title, text, edit) {
+      if (busy || opening) return;
       busy = true;
       controls();
       try {
-        const data = await saves.save(() => call("create", { title, source: text, projectId: project }));
+        const data = await saves.create(() => call("create", { title, source: text, projectId: project }));
         editing = edit;
         show(data.doc, text);
         if (edit) source.focus();
-      } catch {
-        notify(t4("创建失败，请检查容量后重试。", "Could not create. Check storage and retry."));
+      } catch (error) {
+        if (error.message === "resource_limit")
+          return notify(t4("创建失败，请检查容量后重试。", "Could not create. Check storage and retry."));
+        opening = {
+          message: t4(
+            "未能确认「" + title + "」是否创建成功，请先检查列表。",
+            "Creation of “" + title + "” was not confirmed. Check the list first."
+          ),
+          retry: () => create(title, text, edit)
+        };
       } finally {
         busy = false;
         controls();
@@ -24078,7 +24137,7 @@ video::-webkit-media-controls {
     id("choose").onclick = async () => {
       if (!await flush()) return;
       try {
-        index(await call("list"));
+        index(await saves.read(() => call("list")));
       } catch {
         notify(t4("列表加载失败", "Could not load documents"));
         return;

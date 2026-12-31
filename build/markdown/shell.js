@@ -29,12 +29,13 @@ export function plugin(config) {
     projects = [],
     viewer,
     busy = false,
+    opening,
+    message,
     dirty = false,
     issue,
     timer,
     saving,
-    editing = false,
-    loading = 0;
+    editing = false;
   const active = () => documents.filter((d) => d.projectId === project);
   const label = (node, name) => {
     node.title = name;
@@ -47,6 +48,7 @@ export function plugin(config) {
     return b;
   };
   const change = (text) => {
+    if (busy || opening) return;
     source.value = text;
     source.dispatchEvent(new Event("input"));
   };
@@ -61,52 +63,60 @@ export function plugin(config) {
     height: (height) => post({ method: "ui/notifications/size-changed", params: { height } }),
     alert: (message) => notify(message),
   };
-  function notify(message) {
-    if (!issue) {
-      id("warning").hidden = false;
-      id("warning").querySelector("span").textContent = message;
-      clearTimeout(notify.timeout);
-      notify.timeout = setTimeout(() => {
-        if (!issue) id("warning").hidden = true;
-      }, 5000);
-    }
+  function notify(text) {
+    if (opening || issue) return;
+    clearTimeout(notify.timeout);
+    message = text;
+    status();
+    notify.timeout = setTimeout(() => {
+      message = null;
+      status();
+    }, 5000);
   }
   function status() {
-    id("saved").textContent = issue
-      ? t("未保存", "Unsaved")
-      : saving || dirty
-        ? t("正在保存", "Saving")
-        : doc
-          ? t("已保存", "Saved")
-          : "";
-    id("saved").classList.toggle("error", Boolean(issue));
-    id("warning").hidden = !issue;
-    id("retry").hidden = issue !== "save";
-    id("copy").hidden = id("reload").hidden = issue !== "conflict";
-    if (issue)
-      id("warning").querySelector("span").textContent =
-        issue === "conflict"
-          ? t("已在别处修改。可另存草稿或重新读取。", "Changed elsewhere. Save a copy or reload.")
-          : issue === "limit"
-            ? t("超过 200 KiB，请先导出原文，再拆分内容。", "Over 200 KiB. Export Markdown before splitting.")
-            : t("未能保存，请重试或导出原文。", "Save failed. Retry or export Markdown.");
+    const failure = opening?.retry;
+    id("saved").textContent = opening
+      ? ""
+      : issue
+        ? t("未保存", "Unsaved")
+        : saving || dirty
+          ? t("正在保存", "Saving")
+          : doc
+            ? t("已保存", "Saved")
+            : "";
+    id("saved").classList.toggle("error", !opening && Boolean(issue));
+    id("warning").hidden = !opening && !issue && !message;
+    id("retry").hidden = opening ? !failure : issue !== "save";
+    id("back").hidden = !failure;
+    id("back").textContent = doc ? t("返回原文稿", "Return to previous document") : t("返回", "Back");
+    id("copy").hidden = id("reload").hidden = !!opening || issue !== "conflict";
+    id("warning").querySelector("span").textContent =
+      opening?.message ??
+      (issue === "conflict"
+        ? t("已在别处修改。可另存草稿或重新读取。", "Changed elsewhere. Save a copy or reload.")
+        : issue === "limit"
+          ? t("超过 200 KiB，请先导出原文，再拆分内容。", "Over 200 KiB. Export Markdown before splitting.")
+          : issue
+            ? t("未能保存，请重试或导出原文。", "Save failed. Retry or export Markdown.")
+            : message || "");
   }
   function controls() {
     const chat = state.surface === "chat";
+    const locked = busy || !!opening;
     id("bar").hidden = chat;
     id("body").hidden = !doc;
     id("empty").hidden = !!doc || chat;
     source.hidden = !editing || chat;
-    source.readOnly = busy;
-    id("options").inert = busy;
+    source.readOnly = locked;
+    id("options").inert = locked;
     id("edit").setAttribute("aria-pressed", editing);
     id("choose").querySelector("span").textContent = doc?.title ?? t("切换项目", "Projects");
     id("empty").querySelector("strong").textContent = project
       ? config.empty(t)
       : t("请先创建项目", "Create a project first");
-    for (const key of ["new", "create"]) id(key).disabled = busy || !project;
-    id("choose").disabled = busy;
-    id("edit").disabled = id("export").disabled = !doc;
+    for (const key of ["new", "create"]) id(key).disabled = locked || !project;
+    id("choose").disabled = locked;
+    id("edit").disabled = id("export").disabled = locked || !doc;
     id("new").title = id("create").textContent = config.create(t);
     label(id("new"), config.create(t));
     label(id("choose"), config.list(t));
@@ -135,7 +145,10 @@ export function plugin(config) {
   }
   function show(item, content = "") {
     clearTimeout(timer);
+    message = opening = null;
     doc = item;
+    source.dataset.documentId = item?.id ?? "";
+    source.dataset.projectId = project ?? "";
     source.value = content;
     source.setSelectionRange(0, 0);
     source.scrollTop = 0;
@@ -147,6 +160,7 @@ export function plugin(config) {
   function index(data) {
     documents = data.documents;
     projects = data.projects;
+    if (doc) return;
     project =
       data.projectId ??
       projects.find((p) => p.id === project)?.id ??
@@ -154,31 +168,37 @@ export function plugin(config) {
       projects[0]?.id;
   }
   async function open(target, force = false) {
-    const ticket = ++loading;
+    if (busy || opening) return;
     busy = true;
     controls();
     try {
       if (!force && !(await flush())) return;
-      if (!target) {
-        show(null);
-        return;
-      }
-      const data = await call("read", { id: target.id, projectId: target.projectId ?? project });
-      if (ticket !== loading || (!force && dirty)) return;
-      if (data.missing) {
-        show(null);
-        notify(t("文档已不存在。", "Document not found."));
-        return;
-      }
+      if (!target) return show(null);
+      const request = { id: target.id, projectId: target.projectId ?? project };
+      const data = await saves.read(
+        () => call("read", request),
+        () => {
+          opening = {
+            message: t(
+              "正在重新连接，随后打开「" + target.title + "」。",
+              "Reconnecting to open “" + target.title + "”…",
+            ),
+          };
+          controls();
+        },
+      );
+      if (data.doc?.id !== request.id || data.projectId !== request.projectId || (!force && dirty))
+        throw Error("mismatch");
       project = data.projectId;
       show(data.doc, data.source);
     } catch {
-      notify(t("读取失败，请重新打开。", "Could not load. Reopen to retry."));
+      opening = {
+        message: t("未能打开「" + target.title + "」。", "Could not open “" + target.title + "”."),
+        retry: () => open(target, force),
+      };
     } finally {
-      if (ticket === loading) {
-        busy = false;
-        controls();
-      }
+      busy = false;
+      controls();
     }
   }
   async function receive(data) {
@@ -189,11 +209,12 @@ export function plugin(config) {
       return;
     }
     if (data.doc) {
-      index(await call("list"));
+      if (busy || opening) return;
+      index(await saves.read(() => call("list")));
       return open({ ...data.doc, projectId: data.projectId });
     }
     index(data);
-    if (!busy && !saving && !dirty) {
+    if (!busy && !opening && !saving && !dirty) {
       if (!doc) return open(active()[0]);
       const next = active().find((d) => d.id === doc.id);
       if (next && next.revision > doc.revision) return open(next);
@@ -207,18 +228,22 @@ export function plugin(config) {
       return dirty && !issue ? flush() : !dirty;
     }
     if (!dirty) return true;
-    if (issue) return false;
+    if (issue || opening) return false;
+    const target = { id: doc.id, projectId: project, expectedRevision: doc.revision };
     saving = saves
       .save(async () => {
+        if (
+          opening ||
+          source.dataset.documentId !== target.id ||
+          source.dataset.projectId !== target.projectId ||
+          doc?.id !== target.id ||
+          project !== target.projectId
+        )
+          throw Error("conflict");
         const text = source.value;
-        if (new TextEncoder().encode(JSON.stringify(text)).length > 200 * 1024)
-          throw Error("resource_limit");
-        const data = await call("update", {
-          id: doc.id,
-          projectId: project,
-          expectedRevision: doc.revision,
-          source: text,
-        });
+        if (new TextEncoder().encode(JSON.stringify(text)).length > 200 * 1024) throw Error("resource_limit");
+        const data = await call("update", { ...target, source: text });
+        if (data.doc?.id !== target.id || data.projectId !== target.projectId) throw Error("conflict");
         doc = data.doc;
         dirty = source.value !== text;
       })
@@ -239,7 +264,7 @@ export function plugin(config) {
     return dirty && !issue ? flush() : !dirty;
   }
   source.oninput = () => {
-    if (!doc) return;
+    if (!doc || busy || opening) return;
     dirty = true;
     if (issue === "limit") issue = null;
     clearTimeout(timer);
@@ -251,7 +276,18 @@ export function plugin(config) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) void flush();
   });
+  id("back").onclick = () => {
+    if (!opening?.retry || busy) return;
+    opening = null;
+    controls();
+  };
   id("retry").onclick = () => {
+    if (busy) return;
+    if (opening) {
+      const retry = opening.retry;
+      opening = null;
+      return retry?.();
+    }
     issue = null;
     flush();
   };
@@ -271,15 +307,24 @@ export function plugin(config) {
     if (e.target === dialog && e.clientX < dialog.getBoundingClientRect().left) dialog.close();
   };
   async function create(title, text, edit) {
+    if (busy || opening) return;
     busy = true;
     controls();
     try {
-      const data = await saves.save(() => call("create", { title, source: text, projectId: project }));
+      const data = await saves.create(() => call("create", { title, source: text, projectId: project }));
       editing = edit;
       show(data.doc, text);
       if (edit) source.focus();
-    } catch {
-      notify(t("创建失败，请检查容量后重试。", "Could not create. Check storage and retry."));
+    } catch (error) {
+      if (error.message === "resource_limit")
+        return notify(t("创建失败，请检查容量后重试。", "Could not create. Check storage and retry."));
+      opening = {
+        message: t(
+          "未能确认「" + title + "」是否创建成功，请先检查列表。",
+          "Creation of “" + title + "” was not confirmed. Check the list first.",
+        ),
+        retry: () => create(title, text, edit),
+      };
     } finally {
       busy = false;
       controls();
@@ -322,7 +367,7 @@ export function plugin(config) {
   id("choose").onclick = async () => {
     if (!(await flush())) return;
     try {
-      index(await call("list"));
+      index(await saves.read(() => call("list")));
     } catch {
       notify(t("列表加载失败", "Could not load documents"));
       return;
