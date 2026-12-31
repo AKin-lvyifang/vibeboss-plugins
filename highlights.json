@@ -946,6 +946,204 @@
         "zh": "适合重内容、不想花时间排版的汇报。写 Markdown 就能放映，并可换主题。导出的 PDF 和 PPTX 是图片版，文字不能再改。",
         "en": "For content-first presentations without layout work. Write Markdown, switch themes, and present. Exported PDF and PPTX files are image-based, so their text cannot be edited."
       }
+    },
+    "plugin:vibeboss.notion": {
+      "reason": {
+        "zh": "适合把会议记录和资料都放在 Notion 的人。可以直接让智能体找页面、整理内容再写回去，省去来回复制。它只能看到你有权限的页面。",
+        "en": "For people who keep meeting notes and documents in Notion. The agent can find pages, organize them and write the result back, with no copying back and forth. It only sees pages you can access."
+      }
+    },
+    "plugin:vibeboss.atlassian": {
+      "reason": {
+        "zh": "适合每周要从 Jira 工单里整理进展的人。查工单和写 Confluence 周报可以在一次对话里完成。部分工具会消耗 Rovo 点数。",
+        "en": "For people who turn Jira tickets into weekly updates. Look up tickets and write the Confluence page in one conversation. Some tools use Rovo credits."
+      }
+    },
+    "plugin:vibeboss.linear": {
+      "reason": {
+        "zh": "适合用 Linear 跟进开发任务的团队。可以在对话里查自己没做完的事项，做完后顺手更新状态和评论。",
+        "en": "For teams tracking development work in Linear. Check your unfinished issues in the conversation, then update status and comments when you are done."
+      }
+    },
+    "plugin:vibeboss.airtable": {
+      "reason": {
+        "zh": "适合用 Airtable 管客户、素材或排期的人。用一句话就能筛出要跟进的记录，不用自己搭筛选条件。它也能修改字段和表，确认前先看清改动。",
+        "en": "For people managing customers, assets or schedules in Airtable. Describe the records you need instead of building filters. It can also change fields and tables, so review changes before confirming."
+      }
+    },
+    "plugin:vibeboss.tencent-docs": {
+      "reason": {
+        "zh": "适合团队平时用腾讯文档协作的人。可以把对话里整理好的内容直接存成在线文档或表格。首次使用要填个人令牌，部分功能需要会员。",
+        "en": "For teams that work together in Tencent Docs. Save what you prepare in a conversation as an online document or sheet. It needs a personal token, and some features require membership."
+      }
+    },
+    "plugin:vibeboss.yuque": {
+      "reason": {
+        "zh": "适合用语雀维护知识库的团队。可以让智能体找到旧文档并补充内容，不用另写一份。使用前要安装 Node.js 并填写访问令牌。",
+        "en": "For teams maintaining a knowledge base in Yuque. The agent can find an existing document and add to it instead of starting another. It needs Node.js and an access token."
+      }
+    },
+    "plugin:vibeboss.minimax-hailuo": {
+      "reason": {
+        "zh": "适合需要短视频素材的人。用一张产品图或一段文字就能生成视频，也能生成图片和语音。每次生成都由 MiniMax 收费，建议先用短片试效果。",
+        "en": "For people who need short video clips. Generate video from a product image or a text prompt, as well as images and speech. MiniMax charges for each generation, so try a short clip first."
+      }
+    },
+    "plugin:vibeboss.volcengine-ark": {
+      "reason": {
+        "zh": "适合要连着做海报和动态视频的人。可以先生成图片，满意后再让它动起来。只支持 Agent Plan 专属密钥，普通方舟密钥用不了。",
+        "en": "For people making a poster and then a moving version of it. Generate the image first, then animate it once you like it. Only Agent Plan keys work, not standard Ark keys."
+      }
+    },
+    "plugin:vibeboss.github": {
+      "reason": {
+        "zh": "适合代码和任务都放在 GitHub 的人。可以在对话里归类议题、查看拉取请求并发表评论。访问私有仓库前，要先安装 VibeBoss for GitHub 应用。",
+        "en": "For people who keep code and tasks on GitHub. Sort issues, look through pull requests and comment from the conversation. Private repositories need the VibeBoss for GitHub app installed first."
+      }
+    },
+    "plugin:vibeboss.gitlab": {
+      "reason": {
+        "zh": "适合在 GitLab.com 上协作开发的团队。可以集中查看待处理的合并请求和流水线结果。能用哪些功能，取决于你的套餐和组织设置。",
+        "en": "For teams developing on GitLab.com. Review pending merge requests and pipeline results in one place. Available features depend on your plan and organization settings."
+      }
+    },
+    "plugin:vibeboss.gitee": {
+      "reason": {
+        "zh": "适合把代码放在 Gitee 的开发者。可以直接查看仓库代码，处理议题和拉取请求。使用前要填写私人令牌。",
+        "en": "For developers who host code on Gitee. Read repository code and handle issues and pull requests directly. It needs a personal access token."
+      }
+    },
+    "plugin:vibeboss.sentry": {
+      "reason": {
+        "zh": "适合要排查线上报错的开发者。智能体能读到报错和调用链，再结合当前项目的代码找原因，不用手动复制堆栈。",
+        "en": "For developers investigating production errors. The agent can read errors and traces, then look for the cause in your project code, with no stack traces to copy."
+      }
+    },
+    "plugin:vibeboss.cloudflare-api": {
+      "reason": {
+        "zh": "适合自己管理网站和域名的人。用一句话就能检查解析记录，不用在后台逐页查找。改动会影响线上网站，确认前先核对域名和内容。",
+        "en": "For people who manage their own sites and domains. Ask it to check DNS records instead of searching the dashboard. Changes affect live sites, so check the domain and content before confirming."
+      }
+    },
+    "plugin:vibeboss.context7": {
+      "reason": {
+        "zh": "适合写代码时常查开源库用法的人。它能读取对应版本的文档和示例，减少智能体照着旧写法写代码的情况。",
+        "en": "For people who often look up open source libraries while coding. It reads documentation and examples for the right version, so the agent is less likely to use outdated code."
+      }
+    },
+    "plugin:vibeboss.supabase": {
+      "reason": {
+        "zh": "适合用 Supabase 做产品的开发者。可以一边看表结构和日志，一边排查问题。执行 SQL 会直接作用于你的项目，建议先在测试项目里试。",
+        "en": "For developers building on Supabase. Check table structures and logs while you troubleshoot. SQL runs directly on your project, so try it on a test project first."
+      }
+    },
+    "plugin:vibeboss.neon": {
+      "reason": {
+        "zh": "适合用 Neon 管理 Postgres 的开发者。可以先新建一个数据库分支，在分支上试查询和改表，再决定要不要用到正式库。",
+        "en": "For developers running Postgres on Neon. Create a database branch, try queries and table changes there, then decide whether to apply them to production."
+      }
+    },
+    "plugin:vibeboss.posthog": {
+      "reason": {
+        "zh": "适合要看漏斗和留存的产品经理。直接问哪一步流失最多，不用自己配置图表。部分 AI 功能由 PostHog 收费。",
+        "en": "For product managers who follow funnels and retention. Ask where most people drop off instead of setting up a chart. PostHog charges for some AI features."
+      }
+    },
+    "plugin:vibeboss.datadog": {
+      "reason": {
+        "zh": "适合负责线上服务的工程师。告警响起时，可以把相关指标、日志和调用链放在一起查。目前只支持美国 US1 站点的账号。",
+        "en": "For engineers responsible for live services. When an alert fires, look at the related metrics, logs and traces together. It currently supports only accounts on the US1 site."
+      }
+    },
+    "plugin:vibeboss.intercom": {
+      "reason": {
+        "zh": "适合要从客户对话里找问题的客服和产品团队。可以汇总客户最近常问什么，再更新对应的帮助文章。目前只支持美国区的工作区。",
+        "en": "For support and product teams learning from customer conversations. Summarize recent common questions, then update the matching help article. It currently supports only US workspaces."
+      }
+    },
+    "plugin:vibeboss.stripe": {
+      "reason": {
+        "zh": "适合用 Stripe 收款的团队。查退款、对订阅、建收款链接都可以在对话里完成。退款会动用真实资金，确认前先核对客户和金额。",
+        "en": "For teams taking payments through Stripe. Check refunds, review subscriptions and create payment links in the conversation. Refunds move real money, so check the customer and amount before confirming."
+      }
+    },
+    "plugin:vibeboss.perplexity": {
+      "reason": {
+        "zh": "适合要写调研并附上出处的人。回答会带来源，方便逐条核对。搜索、提取和回答都按 API 用量收费，普通查询可以先用免费的搜索插件。",
+        "en": "For people writing research that needs sources. Answers include them, so you can check each point. Searches, extraction and answers are billed by API usage, so try a free search plugin for simple lookups."
+      }
+    },
+    "plugin:vibeboss.tencent-maps": {
+      "reason": {
+        "zh": "适合安排国内出行和线下活动的人。可以一次比较驾车、公交和步行路线，还能查地点和天气。使用前要申请腾讯位置服务的密钥。",
+        "en": "For people planning trips and events in China. Compare driving, transit and walking routes at once, and look up places and weather. It needs a Tencent Location Service key."
+      }
+    },
+    "plugin:vibeboss.didi": {
+      "reason": {
+        "zh": "适合常打车、想先看价格的人。可以先问预估车费，再决定要不要叫车。叫车会产生真实订单和费用，确认前先核对起点和终点。",
+        "en": "For people who often take taxis and want to see the price first. Get a fare estimate, then decide whether to book. Bookings create real orders and charges, so check the pickup and destination first."
+      }
+    },
+    "plugin:vibeboss.exa": {
+      "reason": {
+        "zh": "适合要快速找资料的人。不用注册就能搜索网页并读取正文，适合先收集文章再整理要点。免费使用有频率限制，搜得太密会暂时用不了。",
+        "en": "For people gathering material quickly. Search the web and read full pages with no sign-up, then turn the articles into key points. Free use is rate limited, so frequent searches may pause."
+      }
+    },
+    "plugin:vibeboss.tavily": {
+      "reason": {
+        "zh": "适合要跟进新闻和公司动态的人。不用注册，搜索后能直接提取链接里的正文，再整理成时间线。免费使用有频率限制。",
+        "en": "For people following news and companies. No sign-up is needed. Search, extract the text from the links, then arrange it into a timeline. Free use is rate limited."
+      }
+    },
+    "plugin:vibeboss.firecrawl": {
+      "reason": {
+        "zh": "适合要把网页内容存成笔记的人。给它一个链接，就能得到整理成 Markdown 的正文，也能解析文件。免费使用每天有次数限制。",
+        "en": "For people saving web content as notes. Give it a link to get the page as Markdown. It can also parse files. Free use has a daily limit."
+      }
+    },
+    "plugin:vibeboss.deepwiki": {
+      "reason": {
+        "zh": "适合第一次接触某个开源项目的人。可以先问清代码结构和主要模块，再决定从哪里看起。只支持公开仓库。",
+        "en": "For people new to an open source project. Ask about its structure and main modules before deciding where to start reading. It supports public repositories only."
+      }
+    },
+    "plugin:vibeboss.microsoft-learn": {
+      "reason": {
+        "zh": "适合用 Azure、.NET 或 Microsoft 365 的人。答案来自微软官方文档，还能找到代码示例，不需要微软账号。",
+        "en": "For people working with Azure, .NET or Microsoft 365. Answers come from official Microsoft documentation, with code examples. No Microsoft account is needed."
+      }
+    },
+    "plugin:vibeboss.aws-knowledge": {
+      "reason": {
+        "zh": "适合在 AWS 上选服务和配置的人。可以对比不同方案，还能查某个区域是否支持。它只查文档，不会改动你的 AWS 账号。",
+        "en": "For people choosing and setting up AWS services. Compare options and check whether a region supports them. It only reads documentation and does not change your AWS account."
+      }
+    },
+    "plugin:vibeboss.cloudflare-docs": {
+      "reason": {
+        "zh": "适合正在配置 Cloudflare 的人。可以按问题查官方的配置方法。它只查文档，要管理域名和服务，请另装 Cloudflare 插件。",
+        "en": "For people setting up Cloudflare. Ask a question to find the official instructions. It only reads documentation. To manage domains and services, install the Cloudflare plugin."
+      }
+    },
+    "plugin:vibeboss.openai-docs": {
+      "reason": {
+        "zh": "适合正在接入 OpenAI 接口的开发者。写代码前先查官方的参数和示例，减少写错接口的情况。它只查文档，不会调用你的 OpenAI 账号。",
+        "en": "For developers building with the OpenAI API. Check official parameters and examples before writing code, so fewer calls are wrong. It only reads documentation and does not use your OpenAI account."
+      }
+    },
+    "plugin:vibeboss.langchain-docs": {
+      "reason": {
+        "zh": "适合用 LangChain 或 LangGraph 开发智能体的人。遇到保存状态、编排流程这类问题，可以直接查官方文档。不需要登录。",
+        "en": "For people building agents with LangChain or LangGraph. Look up topics such as saving state and arranging steps in the official documentation. No sign-in is needed."
+      }
+    },
+    "plugin:vibeboss.hugging-face": {
+      "reason": {
+        "zh": "适合要挑选开源模型或数据集的人。说清用途和语言，就能找出几个候选并对比介绍。它不需要登录，只能查公开内容。",
+        "en": "For people choosing open source models or datasets. Describe the task and language to find candidates and compare them. No sign-in is needed, and only public content is available."
+      }
     }
   }
 }
